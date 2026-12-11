@@ -17,6 +17,7 @@ import {
 } from "@/lib/db/schema";
 import { desc, ilike, or, eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, invalidateTags } from "@/lib/cache-tags";
 
 export interface CreateInvoiceInput {
   orderId?: number | null;
@@ -415,6 +416,7 @@ export async function createInvoice(
       }
     }
 
+    invalidateTags(CACHE_TAGS.customers);
     revalidatePath("/finance");
     revalidatePath("/customers");
     revalidatePath("/");
@@ -517,6 +519,7 @@ export async function recordPayment(
       }
     }
 
+    invalidateTags(CACHE_TAGS.customers);
     revalidatePath("/finance");
     revalidatePath("/customers");
     revalidatePath("/");
@@ -583,6 +586,7 @@ export async function deleteInvoice(
 ): Promise<{ success: boolean; data?: { id: number }; error?: string }> {
   try {
     await db.delete(invoices).where(eq(invoices.id, id));
+    invalidateTags(CACHE_TAGS.customers);
     revalidatePath("/finance");
     revalidatePath("/customers");
     revalidatePath("/");

@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
-import { generators, rentalOrders } from "@/lib/db/schema";
-import { eq, sql, inArray, or, ilike, desc } from "drizzle-orm";
+import { generators, rentalOrders, type Generator } from "@/lib/db/schema";
+import { eq, sql, inArray, or, ilike, desc, asc } from "drizzle-orm";
 
 /**
  * Checks whether the rental period for a given end date is over.
@@ -66,60 +66,60 @@ export function isRentalPeriodStarted(startDateStr: string | null | undefined): 
 
 /**
  * Synchronizes generator status(es) based on current rental orders:
- * - If a generator has at least one active, unexpired rental order -> status becomes "On Rent"
- * - If a generator has NO active/unexpired rental orders:
+ * - If a generator has at least one Active, started rental order -> status becomes "On Rent"
+ *   (stays "On Rent" even past endDate until the order is explicitly marked "Completed")
+ * - If a generator has NO Active rental orders:
  *     - If currently "On Rent", status reverts to "Available"
- *     - If currently "Maintenance" or "Sales", it remains untouched
- * - Also auto-completes rental orders whose assigned rental period has ended.
+ *     - If currently "Maintenance", "Breakdown", or "Sales", it remains untouched
  */
 export async function syncGeneratorStatusesWithRentals(targetGeneratorId?: number) {
   try {
-    // 0. Auto-complete rental orders whose assigned rental period has ended
-    const allActiveOrders = await db
-      .select({
-        id: rentalOrders.id,
-        orderNumber: rentalOrders.orderNumber,
-        generatorId: rentalOrders.generatorId,
-        endDate: rentalOrders.endDate,
-      })
-      .from(rentalOrders)
-      .where(sql`LOWER(${rentalOrders.status}) = 'active'`);
+    // 1. Fetch active rental orders and target generator(s) in parallel
+    let gensQuery = db.select({ id: generators.id, status: generators.status }).from(generators);
+    if (targetGeneratorId) {
+      // @ts-expect-error drizzle where typing
+      gensQuery = gensQuery.where(eq(generators.id, targetGeneratorId));
+    }
 
-    const expiredOrderIds: number[] = [];
+    const [allActiveOrders, allGens] = await Promise.all([
+      db
+        .select({
+          id: rentalOrders.id,
+          generatorId: rentalOrders.generatorId,
+          generatorName: rentalOrders.generatorName,
+          generatorKva: rentalOrders.generatorKva,
+          startDate: rentalOrders.startDate,
+        })
+        .from(rentalOrders)
+        .where(sql`LOWER(${rentalOrders.status}) = 'active'`),
+      gensQuery,
+    ]);
+
+    const unlinkedActiveOrders = allActiveOrders.filter((o) => o.generatorId === null);
+    const activeGenIdSet = new Set<number>();
+
     for (const order of allActiveOrders) {
-      if (isRentalPeriodOver(order.endDate)) {
-        expiredOrderIds.push(order.id);
+      if (order.generatorId && isRentalPeriodStarted(order.startDate)) {
+        activeGenIdSet.add(order.generatorId);
       }
     }
-
-    if (expiredOrderIds.length > 0) {
-      await db
-        .update(rentalOrders)
-        .set({ status: "Completed", updatedAt: new Date() })
-        .where(inArray(rentalOrders.id, expiredOrderIds));
-    }
-
-    // 1. Try to auto-link any active, unexpired rental orders that have null generatorId
-    // but match an existing generator's name or generatorId
-    const unlinkedActiveOrders = await db
-      .select({
-        id: rentalOrders.id,
-        generatorName: rentalOrders.generatorName,
-        endDate: rentalOrders.endDate,
-      })
-      .from(rentalOrders)
-      .where(
-        sql`LOWER(${rentalOrders.status}) = 'active' AND ${rentalOrders.generatorId} IS NULL`
-      );
 
     if (unlinkedActiveOrders.length > 0) {
       for (const order of unlinkedActiveOrders) {
         if (!order.generatorName) continue;
-        if (isRentalPeriodOver(order.endDate)) continue;
         const trimmed = order.generatorName.trim();
-        const baseName = trimmed.split("(")[0].trim();
-        const [matched] = await db
-          .select({ id: generators.id })
+        const parenMatch = trimmed.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+        const baseName = (parenMatch ? parenMatch[1] : trimmed.split("(")[0]).trim();
+        const modelHint = parenMatch ? parenMatch[2].trim().toLowerCase() : "";
+        const kvaHint = order.generatorKva ? Number(order.generatorKva) : NaN;
+
+        const candidates = await db
+          .select({
+            id: generators.id,
+            name: generators.name,
+            model: generators.model,
+            capacityKva: generators.capacityKva,
+          })
           .from(generators)
           .where(
             or(
@@ -128,48 +128,31 @@ export async function syncGeneratorStatusesWithRentals(targetGeneratorId?: numbe
               eq(generators.name, baseName),
               ilike(generators.name, `%${baseName}%`)
             )
-          )
-          .limit(1);
+          );
+
+        const matched =
+          candidates.find(
+            (g) =>
+              modelHint &&
+              g.model?.trim().toLowerCase() === modelHint &&
+              (isNaN(kvaHint) || Number(g.capacityKva) === kvaHint)
+          ) ||
+          candidates.find(
+            (g) => !isNaN(kvaHint) && Number(g.capacityKva) === kvaHint
+          ) ||
+          candidates[0];
 
         if (matched) {
           await db
             .update(rentalOrders)
             .set({ generatorId: matched.id, updatedAt: new Date() })
             .where(eq(rentalOrders.id, order.id));
+          if (isRentalPeriodStarted(order.startDate)) {
+            activeGenIdSet.add(matched.id);
+          }
         }
       }
     }
-
-    // 2. Fetch all active rental orders with a non-null generatorId
-    const activeOrders = await db
-      .select({
-        generatorId: rentalOrders.generatorId,
-        startDate: rentalOrders.startDate,
-        endDate: rentalOrders.endDate,
-      })
-      .from(rentalOrders)
-      .where(
-        sql`LOWER(${rentalOrders.status}) = 'active' AND ${rentalOrders.generatorId} IS NOT NULL`
-      );
-
-    const activeGenIdSet = new Set<number>();
-    for (const order of activeOrders) {
-      if (
-        order.generatorId &&
-        !isRentalPeriodOver(order.endDate) &&
-        isRentalPeriodStarted(order.startDate)
-      ) {
-        activeGenIdSet.add(order.generatorId);
-      }
-    }
-
-    // 3. Query target generator(s)
-    let gensQuery = db.select({ id: generators.id, status: generators.status }).from(generators);
-    if (targetGeneratorId) {
-      // @ts-expect-error drizzle where typing
-      gensQuery = gensQuery.where(eq(generators.id, targetGeneratorId));
-    }
-    const allGens = await gensQuery;
 
     const toMarkOnRent: number[] = [];
     const toMarkAvailable: number[] = [];
@@ -209,7 +192,7 @@ export async function syncGeneratorStatusesWithRentals(targetGeneratorId?: numbe
       success: true,
       updatedOnRent: toMarkOnRent.length,
       updatedAvailable: toMarkAvailable.length,
-      completedExpiredOrders: expiredOrderIds.length,
+      completedExpiredOrders: 0,
     };
   } catch (err) {
     console.error("Failed to sync generator statuses with rental orders:", err);
@@ -219,14 +202,12 @@ export async function syncGeneratorStatusesWithRentals(targetGeneratorId?: numbe
 
 export async function getLiveLocationsByGenerator(): Promise<Map<number, string>> {
   try {
-    await syncGeneratorStatusesWithRentals();
     const activeOrders = await db
       .select({
         id: rentalOrders.id,
         generatorId: rentalOrders.generatorId,
         siteLocation: rentalOrders.siteLocation,
         startDate: rentalOrders.startDate,
-        endDate: rentalOrders.endDate,
       })
       .from(rentalOrders)
       .where(
@@ -240,7 +221,6 @@ export async function getLiveLocationsByGenerator(): Promise<Map<number, string>
         o.generatorId &&
         !map.has(o.generatorId) &&
         o.siteLocation?.trim() &&
-        !isRentalPeriodOver(o.endDate) &&
         isRentalPeriodStarted(o.startDate)
       ) {
         map.set(o.generatorId, o.siteLocation.trim());
@@ -251,6 +231,69 @@ export async function getLiveLocationsByGenerator(): Promise<Map<number, string>
     console.error("Failed to get live locations by generator:", err);
     return new Map();
   }
+}
+
+/**
+ * Fetches generators and active rental orders in parallel, only triggering
+ * status synchronization if an unlinked active order or status mismatch exists.
+ */
+export async function getGeneratorsWithLiveLocations(): Promise<Generator[]> {
+  const fetchPair = () =>
+    Promise.all([
+      db
+        .select()
+        .from(generators)
+        .orderBy(asc(generators.generatorId), asc(generators.id)),
+      db
+        .select({
+          id: rentalOrders.id,
+          generatorId: rentalOrders.generatorId,
+          siteLocation: rentalOrders.siteLocation,
+          startDate: rentalOrders.startDate,
+        })
+        .from(rentalOrders)
+        .where(sql`LOWER(${rentalOrders.status}) = 'active'`)
+        .orderBy(desc(rentalOrders.id)),
+    ]);
+
+  let [rows, activeOrders] = await fetchPair();
+
+  const activeGenIds = new Set<number>();
+  let hasUnlinkedActiveOrder = false;
+
+  for (const o of activeOrders) {
+    if (o.generatorId === null) {
+      hasUnlinkedActiveOrder = true;
+    } else if (isRentalPeriodStarted(o.startDate)) {
+      activeGenIds.add(o.generatorId);
+    }
+  }
+
+  const hasStatusMismatch = rows.some((g) => {
+    const currentStatus = (g.status || "").trim();
+    const shouldBeOnRent = activeGenIds.has(g.id);
+    if (shouldBeOnRent) return currentStatus !== "On Rent";
+    return currentStatus === "On Rent";
+  });
+
+  if (hasUnlinkedActiveOrder || hasStatusMismatch) {
+    await syncGeneratorStatusesWithRentals();
+    [rows, activeOrders] = await fetchPair();
+  }
+
+  const liveMap = new Map<number, string>();
+  for (const o of activeOrders) {
+    if (
+      o.generatorId &&
+      !liveMap.has(o.generatorId) &&
+      o.siteLocation?.trim() &&
+      isRentalPeriodStarted(o.startDate)
+    ) {
+      liveMap.set(o.generatorId, o.siteLocation.trim());
+    }
+  }
+
+  return rows.map((g) => attachLiveLocationToGenerator(g, liveMap));
 }
 
 export function attachLiveLocationToGenerator<T extends { id: number; status?: string | null }>(

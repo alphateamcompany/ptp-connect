@@ -9,6 +9,7 @@ import {
 } from "@/lib/db/schema";
 import { desc, ilike, or, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, invalidateTags } from "@/lib/cache-tags";
 
 export interface CreateDispatchInput {
   orderId?: number | null;
@@ -113,6 +114,7 @@ export async function createDispatch(data: CreateDispatchInput) {
       })
       .returning();
 
+    invalidateTags(CACHE_TAGS.rentals, CACHE_TAGS.generators);
     revalidatePath("/dispatch");
     revalidatePath("/rentals");
     revalidatePath("/generators");
@@ -137,6 +139,7 @@ export async function deleteDispatch(
       .where(eq(dispatches.id, id))
       .returning();
 
+    invalidateTags(CACHE_TAGS.rentals, CACHE_TAGS.generators);
     revalidatePath("/dispatch");
     revalidatePath("/rentals");
     revalidatePath("/generators");

@@ -136,29 +136,6 @@ export function RentalOrderDetailsModal({
 
           <div className="flex items-center gap-2">
             <button
-              onClick={handlePrint}
-              type="button"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-              title="Print Order Details"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Print</span>
-            </button>
-            {onEditClick && (
-              <button
-                onClick={() => {
-                  onClose();
-                  onEditClick(order);
-                }}
-                type="button"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-                title="Edit Order"
-              >
-                <Pencil className="w-3.5 h-3.5 text-slate-500" />
-                <span className="hidden sm:inline">Edit</span>
-              </button>
-            )}
-            <button
               onClick={onClose}
               type="button"
               className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
@@ -186,9 +163,9 @@ export function RentalOrderDetailsModal({
           </div>
 
           {/* Primary Info Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             {/* Customer Box */}
-            <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4">
+            <div className="bg-slate-50/70 border border-slate-300 rounded-xl p-4">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
                 <Building2 className="w-3.5 h-3.5 text-slate-400" />
                 <span>Customer</span>
@@ -212,7 +189,7 @@ export function RentalOrderDetailsModal({
             </div>
 
             {/* Generator Box */}
-            <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4">
+            <div className="bg-slate-50/70 border border-slate-300 rounded-xl p-4">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
                 <Zap className="w-3.5 h-3.5 text-amber-500" />
                 <span>Generator</span>
@@ -235,7 +212,7 @@ export function RentalOrderDetailsModal({
           </div>
 
           {/* Rental Details Grid */}
-          <div className="border border-slate-200/80 rounded-xl p-4 bg-white space-y-4">
+          <div className="border border-slate-300 rounded-xl p-4 bg-white space-y-4">
             <h3 className="text-xs font-bold text-slate-600 uppercase tracking-wider">
               Terms & Schedule
             </h3>
@@ -305,7 +282,7 @@ export function RentalOrderDetailsModal({
 
             {/* Meter Reading / Hours */}
             {(order.startHours !== null && order.startHours !== undefined || order.closeHours !== null && order.closeHours !== undefined) && (
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between flex-wrap gap-3 text-xs bg-slate-50/70 px-3 py-2.5 rounded-lg border border-slate-200/70">
+              <div className="flex items-center justify-between flex-wrap gap-3 text-xs bg-slate-50/70 px-3 py-2.5 rounded-lg border border-slate-300">
                 <div className="flex items-center gap-1.5 text-slate-600 font-semibold">
                   <Gauge className="w-3.5 h-3.5 text-slate-500" />
                   <span>Meter Reading:</span>
@@ -361,7 +338,7 @@ export function RentalOrderDetailsModal({
           </div>
 
           {/* Financial Breakdown */}
-          <div className="border border-slate-200/80 rounded-xl p-4 bg-slate-50/50">
+          <div className="border border-slate-300 rounded-xl p-4 bg-slate-50/50">
             <h3 className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-3">
               Financial Breakdown
             </h3>
@@ -408,11 +385,11 @@ export function RentalOrderDetailsModal({
 
           {/* Notes */}
           {order.notes && (
-            <div className="border border-slate-200/80 rounded-xl p-4 bg-white">
+            <div className="border border-slate-300 rounded-xl p-4 bg-white">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
                 Note
               </h4>
-              <div className="p-3 rounded-lg border border-slate-100 bg-slate-50 text-sm text-slate-700 whitespace-pre-wrap">
+              <div className="p-3 rounded-lg border border-slate-300 bg-slate-50 text-sm text-slate-700 whitespace-pre-wrap">
                 {order.notes}
               </div>
             </div>
@@ -434,6 +411,28 @@ export function RentalOrderDetailsModal({
           </button>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handlePrint}
+              title="Print Order Details"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5 text-slate-500" />
+              <span>Print</span>
+            </button>
+            {onEditClick && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onEditClick(order);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                <span>Edit Order</span>
+              </button>
+            )}
             {isActive && (
               <button
                 type="button"
@@ -454,26 +453,6 @@ export function RentalOrderDetailsModal({
                 )}
               </button>
             )}
-            {onEditClick && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onEditClick(order);
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-colors cursor-pointer"
-              >
-                <Pencil className="w-3.5 h-3.5 text-slate-500" />
-                <span>Edit Order</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-colors cursor-pointer"
-            >
-              Close
-            </button>
           </div>
         </div>
       </div>

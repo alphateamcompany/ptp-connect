@@ -1,12 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import {
   Eye,
   Pencil,
-  CheckCircle2,
   Trash2,
-  Loader2,
   ChevronDown,
   ArrowUpDown,
   Calendar,
@@ -24,7 +22,6 @@ function extractKva(name?: string | null): string | null {
 interface RentalOrdersTableProps {
   orders: RentalOrder[];
   totalCount: number;
-  onMarkCompleted: (id: number) => Promise<void>;
   onDeleteClick: (order: RentalOrder) => void;
   onViewDetails: (order: RentalOrder) => void;
   onEditClick: (order: RentalOrder) => void;
@@ -76,26 +73,12 @@ function getRateUnitShort(rentalType?: string | null): string {
 export function RentalOrdersTable({
   orders,
   totalCount,
-  onMarkCompleted,
   onDeleteClick,
   onViewDetails,
   onEditClick,
   sortBy,
   onSortChange,
 }: RentalOrdersTableProps) {
-  const [completingId, setCompletingId] = useState<number | null>(null);
-
-  const handleComplete = async (e: React.MouseEvent, id: number) => {
-    e.stopPropagation();
-    if (completingId !== null) return;
-    setCompletingId(id);
-    try {
-      await onMarkCompleted(id);
-    } finally {
-      setCompletingId(null);
-    }
-  };
-
   const handleDelete = (e: React.MouseEvent, order: RentalOrder) => {
     e.stopPropagation();
     onDeleteClick(order);
@@ -192,9 +175,7 @@ export function RentalOrdersTable({
 
           <tbody className="divide-y divide-slate-100">
             {orders.map((order) => {
-              const isActive = order.status?.toLowerCase() === "active";
               const isCompleted = order.status?.toLowerCase() === "completed";
-              const isThisCompleting = completingId === order.id;
 
               return (
                 <tr
@@ -300,24 +281,6 @@ export function RentalOrdersTable({
                       className="flex items-center justify-end gap-1.5"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {/* Mark Completed (only if Active) */}
-                      {isActive && (
-                        <button
-                          type="button"
-                          onClick={(e) => handleComplete(e, order.id)}
-                          disabled={isThisCompleting}
-                          title="Mark Order as Completed"
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
-                        >
-                          {isThisCompleting ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-600" />
-                          ) : (
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                          )}
-                          <span className="hidden sm:inline">Complete</span>
-                        </button>
-                      )}
-
                       {/* View Details */}
                       <button
                         type="button"

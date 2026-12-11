@@ -16,6 +16,8 @@ import {
 import { desc, asc, ilike, or, eq, and, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { syncGeneratorStatusesWithRentals } from "@/lib/sync-generators";
+import { CACHE_TAGS, invalidateTags } from "@/lib/cache-tags";
+import { getCachedRentalOrders, getCachedRentalFormDataOptions } from "@/lib/data-cache";
 
 export interface CreateRentalOrderInput {
   orderNumber?: string;
@@ -44,26 +46,61 @@ export interface CreateRentalOrderInput {
   notes?: string;
 }
 
-import { calculateRentalTotals, RentalTotals } from "@/lib/rentals-calc";
+import {
+  BILLING_COMPANIES,
+  calculateRentalTotals,
+  getFinancialYear,
+  getOrderFinancialYear,
+  getShortFinancialYear,
+  normalizeBillingCompany,
+  RentalTotals,
+} from "@/lib/rentals-calc";
 export type { RentalTotals };
 
-export async function getNextRentalOrderNumber(): Promise<string> {
+function extractRoSequence(orderNumber: string | null | undefined): number {
+  if (!orderNumber) return 0;
+  const withoutFyPrefix = orderNumber
+    .trim()
+    .replace(/^(?:FY[-\s]?)?\d{2,4}[-/]\d{2}\//i, "");
+  const roMatch = withoutFyPrefix.match(/RO[-\s]?(\d+)/i);
+  if (roMatch) return parseInt(roMatch[1], 10);
+  const trailingNum = withoutFyPrefix.match(/^(\d+)$/);
+  return trailingNum ? parseInt(trailingNum[1], 10) : 0;
+}
+
+export async function getNextRentalOrderNumber(referenceDate?: string): Promise<string> {
+  const targetFy = getFinancialYear(referenceDate);
+  const shortFy = getShortFinancialYear(targetFy);
+
   try {
     const list = await db
-      .select({ orderNumber: rentalOrders.orderNumber })
+      .select({
+        orderNumber: rentalOrders.orderNumber,
+        startDate: rentalOrders.startDate,
+        createdAt: rentalOrders.createdAt,
+      })
       .from(rentalOrders);
+
+    const existingNumbers = new Set(
+      list.map((item) => item.orderNumber?.trim().toLowerCase()).filter(Boolean)
+    );
 
     let maxNum = 0;
     for (const item of list) {
-      const match = item.orderNumber?.match(/RO-(\d+)/i);
-      if (match) {
-        const num = parseInt(match[1], 10);
-        if (num > maxNum) maxNum = num;
-      }
+      if (getOrderFinancialYear(item) !== targetFy) continue;
+      const num = extractRoSequence(item.orderNumber);
+      if (num > maxNum) maxNum = num;
     }
-    return `RO-${String(maxNum + 1).padStart(4, "0")}`;
+
+    let candidateNum = maxNum + 1;
+    let candidate = `${shortFy}/RO-${String(candidateNum).padStart(4, "0")}`;
+    while (existingNumbers.has(candidate.toLowerCase())) {
+      candidateNum++;
+      candidate = `${shortFy}/RO-${String(candidateNum).padStart(4, "0")}`;
+    }
+    return candidate;
   } catch {
-    return "RO-0001";
+    return `${shortFy}/RO-0001`;
   }
 }
 
@@ -101,19 +138,16 @@ export async function checkOrderNumberAvailable(
 
 export async function getRentalOrders(search?: string) {
   try {
-    // Automatically complete overdue active orders and sync generator statuses
-    try {
-      await syncGeneratorStatusesWithRentals();
-    } catch (syncErr) {
-      console.error("Non-fatal sync error before getRentalOrders:", syncErr);
+    if (!search || search.trim() === "") {
+      const items = await getCachedRentalOrders();
+      return { success: true, data: items };
     }
 
-    let query = db.select().from(rentalOrders);
-
-    if (search && search.trim() !== "") {
-      const q = `%${search.trim()}%`;
-      // @ts-expect-error drizzle or conditions typing
-      query = query.where(
+    const q = `%${search.trim()}%`;
+    const items = await db
+      .select()
+      .from(rentalOrders)
+      .where(
         or(
           ilike(rentalOrders.orderNumber, q),
           ilike(rentalOrders.customerName, q),
@@ -126,10 +160,8 @@ export async function getRentalOrders(search?: string) {
           ilike(rentalOrders.status, q),
           ilike(rentalOrders.rentalType, q)
         )
-      );
-    }
-
-    const items = await query.orderBy(asc(rentalOrders.id));
+      )
+      .orderBy(asc(rentalOrders.id));
     return { success: true, data: items };
   } catch (error) {
     console.error("Failed to fetch rental orders:", error);
@@ -156,8 +188,17 @@ export async function createRentalOrder(data: CreateRentalOrderInput) {
       return { success: false, error: "End date is required" };
     }
 
+    const billingCompany = normalizeBillingCompany(data.billingCompany);
+    if (!billingCompany) {
+      return {
+        success: false,
+        error: `Billing company must be one of: ${BILLING_COMPANIES.join(", ")}`,
+      };
+    }
+
     // Determine and validate manual/automatic order number
-    const orderNumber = data.orderNumber?.trim() || (await getNextRentalOrderNumber());
+    const orderNumber =
+      data.orderNumber?.trim() || (await getNextRentalOrderNumber(data.startDate));
 
     const [existing] = await db
       .select({ id: rentalOrders.id })
@@ -232,7 +273,7 @@ export async function createRentalOrder(data: CreateRentalOrderInput) {
         orderNumber,
         customerId: data.customerId || null,
         customerName: data.customerName.trim(),
-        billingCompany: data.billingCompany?.trim() || null,
+        billingCompany,
         siteLocation: data.siteLocation?.trim() || null,
         generatorId: resolvedGeneratorId,
         generatorName: data.generatorName.trim(),
@@ -262,8 +303,10 @@ export async function createRentalOrder(data: CreateRentalOrderInput) {
     // Auto-update generator status based on rental order
     await syncGeneratorStatusesWithRentals(resolvedGeneratorId || undefined);
 
+    invalidateTags(CACHE_TAGS.rentals, CACHE_TAGS.generators);
     revalidatePath("/rentals");
     revalidatePath("/generators");
+    revalidatePath("/monitoring");
     revalidatePath("/");
 
     return { success: true, data: newOrder };
@@ -365,7 +408,16 @@ export async function updateRentalOrder(
 
     if (data.customerId !== undefined) updateValues.customerId = data.customerId;
     if (data.customerName !== undefined) updateValues.customerName = data.customerName.trim();
-    if (data.billingCompany !== undefined) updateValues.billingCompany = data.billingCompany?.trim() || null;
+    if (data.billingCompany !== undefined) {
+      const billingCompany = normalizeBillingCompany(data.billingCompany);
+      if (!billingCompany) {
+        return {
+          success: false,
+          error: `Billing company must be one of: ${BILLING_COMPANIES.join(", ")}`,
+        };
+      }
+      updateValues.billingCompany = billingCompany;
+    }
     if (data.siteLocation !== undefined) updateValues.siteLocation = data.siteLocation?.trim() || null;
     if (data.generatorId !== undefined) updateValues.generatorId = data.generatorId;
     if (data.generatorName !== undefined) updateValues.generatorName = data.generatorName.trim();
@@ -425,8 +477,10 @@ export async function updateRentalOrder(
     // Automatically sync generator statuses based on all rental orders
     await syncGeneratorStatusesWithRentals();
 
+    invalidateTags(CACHE_TAGS.rentals, CACHE_TAGS.generators);
     revalidatePath("/rentals");
     revalidatePath("/generators");
+    revalidatePath("/monitoring");
     revalidatePath("/");
 
     return { success: true, data: updatedOrder };
@@ -453,8 +507,10 @@ export async function markRentalOrderCompleted(id: number) {
     // Automatically sync generator status back to Available (if no other active rentals)
     await syncGeneratorStatusesWithRentals(order?.generatorId || undefined);
 
+    invalidateTags(CACHE_TAGS.rentals, CACHE_TAGS.generators);
     revalidatePath("/rentals");
     revalidatePath("/generators");
+    revalidatePath("/monitoring");
     revalidatePath("/");
 
     return { success: true, data: order };
@@ -477,8 +533,10 @@ export async function deleteRentalOrder(id: number) {
     // Automatically sync generator status back to Available (if no other active rentals)
     await syncGeneratorStatusesWithRentals(deletedOrder?.generatorId || undefined);
 
+    invalidateTags(CACHE_TAGS.rentals, CACHE_TAGS.generators);
     revalidatePath("/rentals");
     revalidatePath("/generators");
+    revalidatePath("/monitoring");
     revalidatePath("/");
 
     return { success: true, data: deletedOrder };
@@ -493,15 +551,7 @@ export async function deleteRentalOrder(id: number) {
 
 export async function getFormDataOptions() {
   try {
-    const [customerList, generatorList] = await Promise.all([
-      db.select().from(customers).orderBy(customers.companyName),
-      db.select().from(generators).orderBy(generators.name),
-    ]);
-
-    return {
-      customers: customerList,
-      generators: generatorList,
-    };
+    return await getCachedRentalFormDataOptions();
   } catch (err) {
     console.error("Failed to load customer and generator options:", err);
     return {

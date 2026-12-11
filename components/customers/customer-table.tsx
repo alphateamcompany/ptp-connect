@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Customer } from "@/lib/db/schema";
-import { Building2, User, Phone, Pencil, Trash2, Eye } from "lucide-react";
+import { User, Phone, Pencil, Trash2, Eye } from "lucide-react";
 
 interface CustomerTableProps {
   customers: Customer[];
@@ -83,18 +83,13 @@ export function CustomerTable({
                 >
                   {/* COMPANY Column: Company Name (Title) & Customer Name (Subtitle) */}
                   <td className="py-4 px-6">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-[#e3ecf5] flex items-center justify-center text-[#255b88] shrink-0 border border-[#d2dfed]">
-                        <Building2 className="w-5 h-5 stroke-[1.75]" />
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <span className="text-sm font-bold text-slate-900 truncate">
-                          {customer.companyName || customer.customerName}
-                        </span>
-                        <span className="text-xs text-slate-500 truncate mt-0.5">
-                          {customer.customerName || "—"}
-                        </span>
-                      </div>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-sm font-bold text-slate-900 truncate">
+                        {customer.companyName || customer.customerName}
+                      </span>
+                      <span className="text-xs text-slate-500 truncate mt-0.5">
+                        {customer.customerName || "—"}
+                      </span>
                     </div>
                   </td>
 

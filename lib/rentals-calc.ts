@@ -1,3 +1,22 @@
+export const BILLING_COMPANIES = ["PTPDS", "PTPS", "RG"] as const;
+
+export type BillingCompany = (typeof BILLING_COMPANIES)[number];
+
+/**
+ * Returns the canonical billing company name if the value matches one of the
+ * allowed own entities (case-insensitively), or null otherwise.
+ */
+export function normalizeBillingCompany(
+  value: string | null | undefined
+): BillingCompany | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  const match = BILLING_COMPANIES.find(
+    (company) => company.toLowerCase() === trimmed.toLowerCase()
+  );
+  return match ?? null;
+}
+
 export interface RentalTotals {
   diffDays: number;
   durationText: string;
@@ -11,12 +30,106 @@ export interface RentalTotals {
 
 function parseYMD(dateStr: string): Date | null {
   if (!dateStr) return null;
-  const parts = dateStr.split("-").map(Number);
-  if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
-    return new Date(parts[0], parts[1] - 1, parts[2]);
+  const s = dateStr.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const [y, m, d] = s.split("-").map(Number);
+    return new Date(y, m - 1, d);
   }
-  const d = new Date(dateStr);
+  if (/^\d{2}[-/]\d{2}[-/]\d{4}$/.test(s)) {
+    const parts = s.split(/[-/]/).map(Number);
+    return new Date(parts[2], parts[1] - 1, parts[0]);
+  }
+  const d = new Date(s);
   return isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * Returns the Indian Financial Year (Apr 1 – Mar 31) in "YYYY-YY" format (e.g., "2025-26")
+ * for a given date string or Date object, falling back to the current date.
+ */
+export function getFinancialYear(dateInput?: string | Date | null): string {
+  let d: Date | null = null;
+  if (dateInput instanceof Date) {
+    d = isNaN(dateInput.getTime()) ? null : dateInput;
+  } else if (typeof dateInput === "string" && dateInput.trim()) {
+    d = parseYMD(dateInput);
+  }
+  if (!d) d = new Date();
+
+  const year = d.getFullYear();
+  const month = d.getMonth(); // 0-indexed: Jan=0, Mar=2, Apr=3
+  const startYear = month >= 3 ? year : year - 1;
+  const endShort = String((startYear + 1) % 100).padStart(2, "0");
+  return `${startYear}-${endShort}`;
+}
+
+/**
+ * Converts a canonical FY like "2025-26" into short prefix form "25-26".
+ */
+export function getShortFinancialYear(fy: string): string {
+  const match = fy.match(/^(\d{4})-(\d{2})$/);
+  if (!match) return fy;
+  return `${match[1].slice(2)}-${match[2]}`;
+}
+
+/**
+ * Extracts and normalizes a Financial Year ("YYYY-YY") from an orderNumber prefix
+ * such as "24-25/RO-0001" or "2024-25/RO-0001". Returns null if unprefixed.
+ */
+export function parseOrderFinancialYear(orderNumber?: string | null): string | null {
+  if (!orderNumber) return null;
+  const match = orderNumber.trim().match(/^(?:FY[-\s]?)?(\d{2,4})[-/](\d{2})(?=\/)/i);
+  if (!match) return null;
+  const startYear = match[1].length === 2 ? `20${match[1]}` : match[1];
+  const expectedEnd = String((Number(startYear) + 1) % 100).padStart(2, "0");
+  if (match[2] !== expectedEnd) return null;
+  return `${startYear}-${match[2]}`;
+}
+
+/**
+ * Resolves the Financial Year ("YYYY-YY") an order belongs to:
+ * prefers an explicit FY prefix on orderNumber, then startDate, then createdAt.
+ */
+export function getOrderFinancialYear(order: {
+  orderNumber?: string | null;
+  startDate?: string | null;
+  createdAt?: string | Date | null;
+}): string {
+  const fromPrefix = parseOrderFinancialYear(order.orderNumber);
+  if (fromPrefix) return fromPrefix;
+  if (order.startDate && parseYMD(order.startDate)) {
+    return getFinancialYear(order.startDate);
+  }
+  if (order.createdAt) {
+    return getFinancialYear(order.createdAt);
+  }
+  return getFinancialYear();
+}
+
+/**
+ * Returns { from: "YYYY-04-01", to: "YYYY+1-03-31" } for a canonical FY like "2024-25".
+ */
+export function getFinancialYearDateRange(fy: string): { from: string; to: string } | null {
+  const match = fy.match(/^(\d{4})-(\d{2})$/);
+  if (!match) return null;
+  const startYear = Number(match[1]);
+  return {
+    from: `${startYear}-04-01`,
+    to: `${startYear + 1}-03-31`,
+  };
+}
+
+/**
+ * Prefixes an orderNumber with its short FY ("24-25/RO-0001") if not already FY-prefixed.
+ */
+export function formatOrderNumberWithFY(orderNumber: string, fy: string): string {
+  const trimmed = orderNumber.trim();
+  if (!trimmed) return "";
+  const shortFy = getShortFinancialYear(fy);
+  if (parseOrderFinancialYear(trimmed)) {
+    return trimmed.replace(/^(?:FY[-\s]?)?\d{2,4}[-/]\d{2}\//i, `${shortFy}/`);
+  }
+  return `${shortFy}/${trimmed}`;
 }
 
 function getMonthsAndExtraDays(start: Date, end: Date): { months: number; remainingDays: number } {

@@ -14,6 +14,7 @@ import {
 import { desc, ilike, or, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { syncGeneratorStatusesWithRentals } from "@/lib/sync-generators";
+import { CACHE_TAGS, invalidateTags } from "@/lib/cache-tags";
 
 export interface CreateReturnInput {
   returnNumber?: string;
@@ -265,6 +266,7 @@ export async function createReturn(
     // Automatically sync generator status based on remaining active rentals
     await syncGeneratorStatusesWithRentals(data.generatorId || undefined);
 
+    invalidateTags(CACHE_TAGS.rentals, CACHE_TAGS.generators);
     revalidatePath("/transport");
     revalidatePath("/returns");
     revalidatePath("/dispatch");
@@ -386,6 +388,7 @@ export async function updateReturn(
     // Automatically sync generator status based on remaining active rentals
     await syncGeneratorStatusesWithRentals(updated.generatorId || undefined);
 
+    invalidateTags(CACHE_TAGS.rentals, CACHE_TAGS.generators);
     revalidatePath("/transport");
     revalidatePath("/returns");
     revalidatePath("/dispatch");
@@ -414,6 +417,7 @@ export async function deleteReturn(
       .where(eq(returns.id, id))
       .returning();
 
+    invalidateTags(CACHE_TAGS.rentals, CACHE_TAGS.generators);
     revalidatePath("/transport");
     revalidatePath("/returns");
     revalidatePath("/dispatch");

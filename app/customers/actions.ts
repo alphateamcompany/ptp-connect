@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { customers, type Customer, type AdditionalPerson } from "@/lib/db/schema";
 import { asc, ilike, or, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, invalidateTags } from "@/lib/cache-tags";
+import { getCachedCustomers } from "@/lib/data-cache";
 
 export interface CreateCustomerInput {
   customerName: string;
@@ -23,12 +25,16 @@ export interface CreateCustomerInput {
 
 export async function getCustomers(search?: string) {
   try {
-    let query = db.select().from(customers);
+    if (!search || search.trim() === "") {
+      const items = await getCachedCustomers();
+      return { success: true, data: items };
+    }
 
-    if (search && search.trim() !== "") {
-      const q = `%${search.trim()}%`;
-      // @ts-expect-error drizzle or conditions typing
-      query = query.where(
+    const q = `%${search.trim()}%`;
+    const items = await db
+      .select()
+      .from(customers)
+      .where(
         or(
           ilike(customers.companyName, q),
           ilike(customers.customerName, q),
@@ -40,10 +46,8 @@ export async function getCustomers(search?: string) {
           ilike(customers.notes, q),
           sql`${customers.additionalPersons}::text ILIKE ${q}`
         )
-      );
-    }
-
-    const items = await query.orderBy(asc(customers.id));
+      )
+      .orderBy(asc(customers.id));
     return { success: true, data: items };
   } catch (error) {
     console.error("Failed to fetch customers from database:", error);
@@ -92,7 +96,9 @@ export async function createCustomer(data: CreateCustomerInput) {
       })
       .returning();
 
+    invalidateTags(CACHE_TAGS.customers);
     revalidatePath("/customers");
+    revalidatePath("/rentals");
     revalidatePath("/");
 
     return { success: true, data: newCustomer[0] };
@@ -169,7 +175,9 @@ export async function updateCustomer(
       .where(eq(customers.id, id))
       .returning();
 
+    invalidateTags(CACHE_TAGS.customers);
     revalidatePath("/customers");
+    revalidatePath("/rentals");
     revalidatePath("/");
 
     return { success: true, data: updated[0] };
@@ -185,7 +193,9 @@ export async function updateCustomer(
 export async function deleteCustomer(id: number) {
   try {
     await db.delete(customers).where(eq(customers.id, id));
+    invalidateTags(CACHE_TAGS.customers);
     revalidatePath("/customers");
+    revalidatePath("/rentals");
     revalidatePath("/");
     return { success: true };
   } catch (error) {

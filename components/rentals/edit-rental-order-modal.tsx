@@ -19,7 +19,15 @@ import { Customer, Generator, RentalOrder } from "@/lib/db/schema";
 import {
   CreateRentalOrderInput,
 } from "@/app/rentals/actions";
-import { calculateRentalTotals } from "@/lib/rentals-calc";
+import {
+  BILLING_COMPANIES,
+  calculateRentalTotals,
+  formatOrderNumberWithFY,
+  getFinancialYear,
+  getShortFinancialYear,
+  normalizeBillingCompany,
+  parseOrderFinancialYear,
+} from "@/lib/rentals-calc";
 import { createCustomer, CreateCustomerInput } from "@/app/customers/actions";
 import {
   createGenerator,
@@ -39,8 +47,6 @@ interface EditRentalOrderModalProps {
   onCustomerAdded?: (customer: Customer) => void;
   onGeneratorAdded?: (generator: Generator) => void;
 }
-
-const BILLING_COMPANIES = ["PTPDS", "PTPS", "RG"] as const;
 
 const getRateForType = (
   baseDailyRate: number | string | null | undefined,
@@ -110,6 +116,11 @@ export function EditRentalOrderModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const activeFy = useMemo(
+    () => getFinancialYear(formData.startDate || undefined),
+    [formData.startDate]
+  );
+
   // Local added customer and generator lists
   const [addedCustomers, setAddedCustomers] = useState<Customer[]>([]);
   const [addedGenerators, setAddedGenerators] = useState<Generator[]>([]);
@@ -149,7 +160,7 @@ export function EditRentalOrderModal({
         orderNumber: order.orderNumber || "",
         customerId: order.customerId ?? null,
         customerName: order.customerName || "",
-        billingCompany: order.billingCompany || "",
+        billingCompany: normalizeBillingCompany(order.billingCompany) || "",
         siteLocation: order.siteLocation || "",
         generatorId: order.generatorId ?? null,
         generatorName: order.generatorName || "",
@@ -417,8 +428,9 @@ export function EditRentalOrderModal({
       setError("Please select or search for a customer.");
       return;
     }
-    if (!formData.billingCompany?.trim()) {
-      setError("Please select a billing company (PTPDS, PTPS, or RG).");
+    const billingCompany = normalizeBillingCompany(formData.billingCompany);
+    if (!billingCompany) {
+      setError(`Please select a billing company (${BILLING_COMPANIES.join(", ")}).`);
       return;
     }
     if (!currentGeneratorName) {
@@ -455,7 +467,7 @@ export function EditRentalOrderModal({
       orderNumber: formData.orderNumber.trim(),
       customerId: currentCustomerId,
       customerName: currentCustomerName,
-      billingCompany: formData.billingCompany?.trim() || undefined,
+      billingCompany,
       siteLocation: formData.siteLocation?.trim() || undefined,
       generatorId: currentGeneratorId,
       generatorName: currentGeneratorName,
@@ -564,9 +576,14 @@ export function EditRentalOrderModal({
                     <label className="block text-sm font-semibold text-slate-900">
                       Order ID / Number
                     </label>
-                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
-                      Unique
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] font-semibold text-[#083a60] bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200/70">
+                        FY {activeFy}
+                      </span>
+                      <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
+                        Unique
+                      </span>
+                    </div>
                   </div>
                   <div className="relative">
                     <Hash className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -575,11 +592,29 @@ export function EditRentalOrderModal({
                       name="orderNumber"
                       value={formData.orderNumber || ""}
                       onChange={handleChange}
-                      placeholder="e.g. RO-0001"
+                      placeholder={`e.g. ${getShortFinancialYear(activeFy)}/RO-0001`}
                       required
                       className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs"
                     />
                   </div>
+                  {formData.orderNumber?.trim() &&
+                    !parseOrderFinancialYear(formData.orderNumber) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            orderNumber: formatOrderNumberWithFY(
+                              prev.orderNumber || "",
+                              activeFy
+                            ),
+                          }))
+                        }
+                        className="mt-1.5 text-[11px] font-semibold text-[#083a60] bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-md border border-blue-200/70 transition-colors cursor-pointer"
+                      >
+                        Prefix with FY ({formatOrderNumberWithFY(formData.orderNumber, activeFy)})
+                      </button>
+                    )}
                 </div>
 
                 <div>
@@ -624,17 +659,14 @@ export function EditRentalOrderModal({
                         {comp}
                       </option>
                     ))}
-                    {formData.billingCompany &&
-                      !BILLING_COMPANIES.includes(
-                        formData.billingCompany as (typeof BILLING_COMPANIES)[number]
-                      ) && (
-                        <option value={formData.billingCompany}>
-                          {formData.billingCompany}
-                        </option>
-                      )}
                   </select>
                   <ChevronDown className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                 </div>
+                {order.billingCompany && !normalizeBillingCompany(order.billingCompany) && !formData.billingCompany && (
+                  <p className="text-[11px] text-amber-700 mt-1.5 font-medium">
+                    Saved value &ldquo;{order.billingCompany}&rdquo; is not a valid billing company. Please select {BILLING_COMPANIES.join(", ")}.
+                  </p>
+                )}
                 <div className="flex items-center gap-1.5 mt-2">
                   {BILLING_COMPANIES.map((comp) => (
                     <button

@@ -9,6 +9,7 @@ import {
 } from "@/lib/db/schema";
 import { desc, ilike, or, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, invalidateTags } from "@/lib/cache-tags";
 
 export interface CreateMaintenanceRecordInput {
   generatorId?: number | null;
@@ -165,6 +166,7 @@ export async function createMaintenanceRecord(data: CreateMaintenanceRecordInput
       }
     }
 
+    invalidateTags(CACHE_TAGS.generators);
     revalidatePath("/maintenance");
     revalidatePath("/generators");
     revalidatePath("/");
@@ -188,6 +190,7 @@ export async function deleteMaintenanceRecord(
       .where(eq(maintenanceRecords.id, id))
       .returning();
 
+    invalidateTags(CACHE_TAGS.generators);
     revalidatePath("/maintenance");
     revalidatePath("/generators");
     revalidatePath("/");

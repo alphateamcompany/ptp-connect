@@ -20,7 +20,15 @@ import {
   CreateRentalOrderInput,
   getNextRentalOrderNumber,
 } from "@/app/rentals/actions";
-import { calculateRentalTotals } from "@/lib/rentals-calc";
+import {
+  BILLING_COMPANIES,
+  calculateRentalTotals,
+  formatOrderNumberWithFY,
+  getFinancialYear,
+  getShortFinancialYear,
+  normalizeBillingCompany,
+  parseOrderFinancialYear,
+} from "@/lib/rentals-calc";
 import { createCustomer, CreateCustomerInput } from "@/app/customers/actions";
 import {
   createGenerator,
@@ -39,8 +47,6 @@ interface NewRentalOrderModalProps {
   onCustomerAdded?: (customer: Customer) => void;
   onGeneratorAdded?: (generator: Generator) => void;
 }
-
-const BILLING_COMPANIES = ["PTPDS", "PTPS", "RG"] as const;
 
 const getRateForType = (
   baseDailyRate: number | string | null | undefined,
@@ -108,6 +114,12 @@ export function NewRentalOrderModal({
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isOrderNumberCustom, setIsOrderNumberCustom] = useState(false);
+
+  const activeFy = useMemo(
+    () => getFinancialYear(formData.startDate || undefined),
+    [formData.startDate]
+  );
 
   // Local added customer and generator lists
   const [addedCustomers, setAddedCustomers] = useState<Customer[]>([]);
@@ -202,19 +214,24 @@ export function NewRentalOrderModal({
     });
   }, [generatorList, generatorSearch]);
 
-  // Pre-fill suggested order number when modal opens
+  // Pre-fill suggested order number scoped to the active Financial Year
   useEffect(() => {
-    if (isOpen) {
-      getNextRentalOrderNumber()
-        .then((nextNum) => {
+    if (!isOpen || isOrderNumberCustom) return;
+    let ignore = false;
+    getNextRentalOrderNumber(formData.startDate || undefined)
+      .then((nextNum) => {
+        if (!ignore) {
           setFormData((prev) => ({
             ...prev,
-            orderNumber: prev.orderNumber || nextNum,
+            orderNumber: nextNum,
           }));
-        })
-        .catch(() => {});
-    }
-  }, [isOpen]);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, [isOpen, activeFy, isOrderNumberCustom, formData.startDate]);
 
   if (!isOpen) return null;
 
@@ -342,6 +359,9 @@ export function NewRentalOrderModal({
         ...(name === "dieselIncluded" && !checked ? { dieselValue: "" } : {}),
       }));
     } else {
+      if (name === "orderNumber") {
+        setIsOrderNumberCustom(value.trim() !== "");
+      }
       setFormData((prev) => ({ ...prev, [name]: value }));
     }
   };
@@ -396,8 +416,9 @@ export function NewRentalOrderModal({
       setError("Please select or search for a customer.");
       return;
     }
-    if (!formData.billingCompany?.trim()) {
-      setError("Please select a billing company (PTPDS, PTPS, or RG).");
+    const billingCompany = normalizeBillingCompany(formData.billingCompany);
+    if (!billingCompany) {
+      setError(`Please select a billing company (${BILLING_COMPANIES.join(", ")}).`);
       return;
     }
     if (!currentGeneratorName) {
@@ -434,7 +455,7 @@ export function NewRentalOrderModal({
       orderNumber: formData.orderNumber.trim(),
       customerId: currentCustomerId,
       customerName: currentCustomerName,
-      billingCompany: formData.billingCompany?.trim() || undefined,
+      billingCompany,
       siteLocation: formData.siteLocation?.trim() || undefined,
       generatorId: currentGeneratorId,
       generatorName: currentGeneratorName,
@@ -537,9 +558,14 @@ export function NewRentalOrderModal({
                   <label className="block text-sm font-semibold text-slate-900">
                     Order ID / Number
                   </label>
-                  <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
-                    Unique
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] font-semibold text-[#083a60] bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200/70">
+                      FY {activeFy}
+                    </span>
+                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
+                      Unique
+                    </span>
+                  </div>
                 </div>
                 <div className="relative">
                   <Hash className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -548,14 +574,35 @@ export function NewRentalOrderModal({
                     name="orderNumber"
                     value={formData.orderNumber || ""}
                     onChange={handleChange}
-                    placeholder="e.g. RO-0001"
+                    placeholder={`e.g. ${getShortFinancialYear(activeFy)}/RO-0001`}
                     required
                     className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs"
                   />
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Manual identifier for this order (must be unique).
-                </p>
+                <div className="flex items-center justify-between gap-2 mt-1 flex-wrap">
+                  <p className="text-[11px] text-slate-400">
+                    FY-prefixed ID keeps each financial year&apos;s RO series separate (Apr–Mar).
+                  </p>
+                  {formData.orderNumber?.trim() &&
+                    !parseOrderFinancialYear(formData.orderNumber) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsOrderNumberCustom(true);
+                          setFormData((prev) => ({
+                            ...prev,
+                            orderNumber: formatOrderNumberWithFY(
+                              prev.orderNumber || "",
+                              activeFy
+                            ),
+                          }));
+                        }}
+                        className="text-[11px] font-semibold text-[#083a60] bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-md border border-blue-200/70 transition-colors cursor-pointer"
+                      >
+                        Prefix with FY ({formatOrderNumberWithFY(formData.orderNumber, activeFy)})
+                      </button>
+                    )}
+                </div>
               </div>
 
               {/* Billing Company */}
@@ -581,14 +628,6 @@ export function NewRentalOrderModal({
                         {comp}
                       </option>
                     ))}
-                    {formData.billingCompany &&
-                      !BILLING_COMPANIES.includes(
-                        formData.billingCompany as (typeof BILLING_COMPANIES)[number]
-                      ) && (
-                        <option value={formData.billingCompany}>
-                          {formData.billingCompany}
-                        </option>
-                      )}
                   </select>
                   <ChevronDown className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                 </div>

@@ -7,21 +7,22 @@ import {
   FileText,
   Search,
   X,
-  ChevronDown,
-  ArrowUpDown,
   Filter,
-  Table as TableIcon,
-  LayoutGrid,
-  Building2,
   Calendar,
+  ChevronDown,
+  SlidersHorizontal,
 } from "lucide-react";
 import { RentalOrder, Customer, Generator } from "@/lib/db/schema";
-import { RentalOrderCard } from "./rental-order-card";
 import { RentalOrdersTable } from "./rental-orders-table";
 import { RentalOrderDetailsModal } from "./rental-order-details-modal";
 import { NewRentalOrderModal } from "./new-rental-order-modal";
 import { EditRentalOrderModal } from "./edit-rental-order-modal";
 import { DeleteRentalOrderModal } from "./delete-rental-order-modal";
+import {
+  RentalsFilterSortModal,
+  RentalFilterSortState,
+  DEFAULT_RENTAL_FILTER_SORT,
+} from "./rentals-filter-sort-modal";
 import {
   createRentalOrder,
   updateRentalOrder,
@@ -29,6 +30,12 @@ import {
   deleteRentalOrder,
   CreateRentalOrderInput,
 } from "@/app/rentals/actions";
+import {
+  BILLING_COMPANIES,
+  getFinancialYear,
+  getFinancialYearDateRange,
+  getOrderFinancialYear,
+} from "@/lib/rentals-calc";
 
 function parseOrderDate(dateStr?: string | null): Date | null {
   if (!dateStr || !dateStr.trim()) return null;
@@ -76,6 +83,15 @@ function getDateRange(preset: string): { from: string; to: string } | null {
     const toStr = `${py}-${String(pm + 1).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
     return { from: fromStr, to: toStr };
   }
+  if (preset === "ThisFY") {
+    return getFinancialYearDateRange(getFinancialYear(now));
+  }
+  if (preset === "LastFY") {
+    const currentFy = getFinancialYear(now);
+    const startYear = Number(currentFy.slice(0, 4)) - 1;
+    const prevFy = `${startYear}-${String((startYear + 1) % 100).padStart(2, "0")}`;
+    return getFinancialYearDateRange(prevFy);
+  }
   if (preset === "ThisYear") {
     return { from: `${y}-01-01`, to: `${y}-12-31` };
   }
@@ -113,33 +129,32 @@ export function RentalsView({
   }, [extraGenerators, initialGenerators]);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [orderToEdit, setOrderToEdit] = useState<RentalOrder | null>(null);
   const [orderToDelete, setOrderToDelete] = useState<RentalOrder | null>(null);
   const [selectedOrderForDetails, setSelectedOrderForDetails] = useState<RentalOrder | null>(null);
   const [notification, setNotification] = useState<string | null>(null);
 
-  // Search, Filter, Sort, and View states
+  // Search, Filter, and Sort states
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
   const [billingCompanyFilter, setBillingCompanyFilter] = useState("All");
+  const [financialYearFilter, setFinancialYearFilter] = useState("All");
   const [dateFilterPreset, setDateFilterPreset] = useState("All");
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
   const [dateFilterMode, setDateFilterMode] = useState<"active" | "start">("active");
   const [sortBy, setSortBy] = useState("order_asc");
-  const [viewMode, setViewMode] = useState<"table" | "card">("table");
 
-  const billingCompanyOptions = useMemo(() => {
-    const list = ["PTPDS", "PTPS", "RG"];
-    const extra = new Set<string>();
-    orders.forEach((o) => {
-      const trimmed = o.billingCompany?.trim();
-      if (trimmed && !list.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
-        extra.add(trimmed);
-      }
-    });
-    return [...list, ...Array.from(extra)];
+  const billingCompanyOptions = useMemo(() => [...BILLING_COMPANIES], []);
+
+  const financialYearOptions = useMemo(() => {
+    const fySet = new Set<string>([getFinancialYear()]);
+    for (const o of orders) {
+      fySet.add(getOrderFinancialYear(o));
+    }
+    return Array.from(fySet).sort((a, b) => b.localeCompare(a));
   }, [orders]);
 
   const showNotification = (msg: string) => {
@@ -209,25 +224,38 @@ export function RentalsView({
 
   const handleResetFilters = () => {
     setSearchQuery("");
-    setStatusFilter("All");
-    setTypeFilter("All");
-    setBillingCompanyFilter("All");
-    setDateFilterPreset("All");
-    setCustomStartDate("");
-    setCustomEndDate("");
-    setDateFilterMode("active");
-    setSortBy("order_asc");
+    setStatusFilter(DEFAULT_RENTAL_FILTER_SORT.statusFilter);
+    setTypeFilter(DEFAULT_RENTAL_FILTER_SORT.typeFilter);
+    setBillingCompanyFilter(DEFAULT_RENTAL_FILTER_SORT.billingCompanyFilter);
+    setFinancialYearFilter(DEFAULT_RENTAL_FILTER_SORT.financialYearFilter);
+    setDateFilterPreset(DEFAULT_RENTAL_FILTER_SORT.dateFilterPreset);
+    setCustomStartDate(DEFAULT_RENTAL_FILTER_SORT.customStartDate);
+    setCustomEndDate(DEFAULT_RENTAL_FILTER_SORT.customEndDate);
+    setDateFilterMode(DEFAULT_RENTAL_FILTER_SORT.dateFilterMode);
+    setSortBy(DEFAULT_RENTAL_FILTER_SORT.sortBy);
   };
 
-  const hasActiveFilters =
-    searchQuery.trim() !== "" ||
-    statusFilter !== "All" ||
-    typeFilter !== "All" ||
-    billingCompanyFilter !== "All" ||
-    dateFilterPreset !== "All" ||
-    customStartDate !== "" ||
-    customEndDate !== "" ||
-    sortBy !== "order_asc";
+  const handleApplyFilterSort = (next: RentalFilterSortState) => {
+    setStatusFilter(next.statusFilter);
+    setTypeFilter(next.typeFilter);
+    setBillingCompanyFilter(next.billingCompanyFilter);
+    setFinancialYearFilter(next.financialYearFilter);
+    setDateFilterPreset(next.dateFilterPreset);
+    setCustomStartDate(next.customStartDate);
+    setCustomEndDate(next.customEndDate);
+    setDateFilterMode(next.dateFilterMode);
+    setSortBy(next.sortBy);
+  };
+
+  const activeFilterSortCount =
+    (statusFilter !== "All" ? 1 : 0) +
+    (typeFilter !== "All" ? 1 : 0) +
+    (billingCompanyFilter !== "All" ? 1 : 0) +
+    (financialYearFilter !== "All" ? 1 : 0) +
+    (dateFilterPreset !== "All" || customStartDate !== "" || customEndDate !== "" ? 1 : 0) +
+    (sortBy !== "order_asc" ? 1 : 0);
+
+  const hasActiveFilters = searchQuery.trim() !== "" || activeFilterSortCount > 0;
 
   // Filtered and Sorted Orders
   const filteredAndSortedOrders = useMemo(() => {
@@ -252,6 +280,13 @@ export function RentalsView({
     if (billingCompanyFilter !== "All") {
       result = result.filter(
         (o) => o.billingCompany?.toLowerCase() === billingCompanyFilter.toLowerCase()
+      );
+    }
+
+    // 2b. Financial Year Filter
+    if (financialYearFilter !== "All") {
+      result = result.filter(
+        (o) => getOrderFinancialYear(o) === financialYearFilter
       );
     }
 
@@ -336,6 +371,7 @@ export function RentalsView({
     statusFilter,
     typeFilter,
     billingCompanyFilter,
+    financialYearFilter,
     dateFilterPreset,
     customStartDate,
     customEndDate,
@@ -344,7 +380,7 @@ export function RentalsView({
   ]);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto space-y-6">
+    <div className="w-full p-8 space-y-6">
       {/* Toast Notification */}
       {notification && (
         <div className="fixed top-16 lg:top-6 left-4 right-4 lg:left-auto lg:right-6 z-50 flex items-center gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm animate-in slide-in-from-top-4 duration-200">
@@ -373,112 +409,8 @@ export function RentalsView({
         </button>
       </div>
 
-      {/* MOBILE Row 1: Search + compact "+ Add" button */}
-      <div className="flex items-center gap-2 sm:hidden">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search orders (e.g. RO-0001, Acme)..."
-            className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200/90 bg-white text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 rounded-full cursor-pointer"
-              title="Clear search"
-              aria-label="Clear search"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-        <button
-          onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold transition-colors shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>Add</span>
-        </button>
-      </div>
-
-      {/* MOBILE Row 2: Status + Type + Billing + Date filters */}
-      <div className="grid grid-cols-2 gap-2 sm:hidden">
-        <div className="relative">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full appearance-none px-3 py-2.5 pr-8 rounded-xl border border-slate-200/90 bg-white text-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
-          >
-            <option value="All">All Status</option>
-            <option value="Active">Active</option>
-            <option value="Completed">Completed</option>
-          </select>
-          <ChevronDown className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-        </div>
-        <div className="relative">
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="w-full appearance-none px-3 py-2.5 pr-8 rounded-xl border border-slate-200/90 bg-white text-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
-          >
-            <option value="All">All Types</option>
-            <option value="Daily">Daily</option>
-            <option value="Weekly">Weekly</option>
-            <option value="Monthly">Monthly</option>
-          </select>
-          <ChevronDown className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-        </div>
-        <div className="relative">
-          <select
-            value={billingCompanyFilter}
-            onChange={(e) => setBillingCompanyFilter(e.target.value)}
-            className="w-full appearance-none px-3 py-2.5 pr-8 rounded-xl border border-slate-200/90 bg-white text-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
-          >
-            <option value="All">All Companies</option>
-            {billingCompanyOptions.map((comp) => (
-              <option key={comp} value={comp}>
-                {comp}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-        </div>
-        <div className="relative">
-          <select
-            value={dateFilterPreset}
-            onChange={(e) => {
-              const val = e.target.value;
-              setDateFilterPreset(val);
-              if (val !== "Custom") {
-                setCustomStartDate("");
-                setCustomEndDate("");
-              }
-            }}
-            className="w-full appearance-none px-3 py-2.5 pr-8 rounded-xl border border-slate-200/90 bg-white text-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
-          >
-            <option value="All">All Dates</option>
-            <option value="ThisMonth">This Month</option>
-            <option value="LastMonth">Last Month</option>
-            <option value="ThisYear">This Year</option>
-            <option value="Custom">Custom Range</option>
-          </select>
-          <ChevronDown className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-        </div>
-        {hasActiveFilters && (
-          <button
-            onClick={handleResetFilters}
-            className="col-span-2 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium transition-colors cursor-pointer text-center"
-          >
-            Reset Filters
-          </button>
-        )}
-      </div>
-
-      {/* DESKTOP: Full search + filter bar + view toggle — single row */}
-      <div className="hidden sm:flex items-center gap-3">
+      {/* Search bar + single Filter & Sort modal trigger button */}
+      <div className="flex items-center gap-2 sm:gap-3">
         <div className="relative flex-1">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <input
@@ -499,338 +431,133 @@ export function RentalsView({
             </button>
           )}
         </div>
-        <div className="relative shrink-0 min-w-[130px]">
+
+        <div className="relative shrink-0">
+          <Calendar className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full appearance-none px-3.5 py-2.5 pr-9 rounded-xl border border-slate-200/90 bg-white text-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
+            value={financialYearFilter}
+            onChange={(e) => setFinancialYearFilter(e.target.value)}
+            aria-label="Filter by Financial Year"
+            className={`pl-9 pr-8 py-2.5 rounded-xl border text-sm font-semibold transition-all shadow-2xs cursor-pointer appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] ${
+              financialYearFilter !== "All"
+                ? "border-[#083a60] bg-blue-50/70 text-[#083a60]"
+                : "border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
           >
-            <option value="All">All Status</option>
-            <option value="Active">Active</option>
-            <option value="Completed">Completed</option>
-          </select>
-          <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-        </div>
-        <div className="relative shrink-0 min-w-[130px]">
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="w-full appearance-none px-3.5 py-2.5 pr-9 rounded-xl border border-slate-200/90 bg-white text-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
-          >
-            <option value="All">All Types</option>
-            <option value="Daily">Daily</option>
-            <option value="Weekly">Weekly</option>
-            <option value="Monthly">Monthly</option>
-          </select>
-          <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-        </div>
-        <div className="relative shrink-0 min-w-[140px]">
-          <select
-            value={billingCompanyFilter}
-            onChange={(e) => setBillingCompanyFilter(e.target.value)}
-            className="w-full appearance-none px-3.5 py-2.5 pr-9 rounded-xl border border-slate-200/90 bg-white text-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
-          >
-            <option value="All">All Companies</option>
-            {billingCompanyOptions.map((comp) => (
-              <option key={comp} value={comp}>
-                {comp}
+            <option value="All">All FY</option>
+            {financialYearOptions.map((fy) => (
+              <option key={fy} value={fy}>
+                FY {fy}
               </option>
             ))}
           </select>
-          <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-        </div>
-        <div className="relative shrink-0 min-w-[145px]">
-          <select
-            value={dateFilterPreset}
-            onChange={(e) => {
-              const val = e.target.value;
-              setDateFilterPreset(val);
-              if (val !== "Custom") {
-                setCustomStartDate("");
-                setCustomEndDate("");
-              }
-            }}
-            className="w-full appearance-none pl-9 pr-9 py-2.5 rounded-xl border border-slate-200/90 bg-white text-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
-          >
-            <option value="All">All Dates</option>
-            <option value="ThisMonth">This Month</option>
-            <option value="LastMonth">Last Month</option>
-            <option value="ThisYear">This Year</option>
-            <option value="Custom">Custom Range</option>
-          </select>
-          <Calendar className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-        </div>
-        <div className="relative shrink-0 min-w-[180px]">
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="w-full appearance-none pl-9 pr-9 py-2.5 rounded-xl border border-slate-200/90 bg-white text-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
-          >
-            <option value="order_asc">Order ID (Ascending)</option>
-            <option value="order_desc">Order ID (Descending)</option>
-            <option value="total_desc">Total: High to Low</option>
-            <option value="total_asc">Total: Low to High</option>
-            <option value="customer_asc">Customer (A-Z)</option>
-            <option value="newest">Newest First</option>
-          </select>
-          <ArrowUpDown className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <ChevronDown className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
         </div>
 
-        {/* View Mode Toggle: Table (default) vs Cards */}
-        <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 shrink-0">
-          <button
-            type="button"
-            onClick={() => setViewMode("table")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-              viewMode === "table"
-                ? "bg-white text-[#083a60] shadow-2xs font-bold"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-            title="Table View"
-          >
-            <TableIcon className="w-3.5 h-3.5" />
-            <span>Table</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("card")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-              viewMode === "card"
-                ? "bg-white text-[#083a60] shadow-2xs font-bold"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-            title="Cards View"
-          >
-            <LayoutGrid className="w-3.5 h-3.5" />
-            <span>Cards</span>
-          </button>
-        </div>
-
-        {hasActiveFilters && (
-          <button
-            onClick={handleResetFilters}
-            className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium transition-colors cursor-pointer shrink-0"
-            title="Reset all filters and sorting"
-          >
-            Reset
-          </button>
-        )}
-      </div>
-
-      {/* Quick Billing Company Filter Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-        <span className="text-slate-500 font-semibold text-xs flex items-center gap-1.5 shrink-0 mr-1">
-          <Building2 className="w-3.5 h-3.5 text-slate-400" />
-          <span>Billing Company:</span>
-        </span>
         <button
           type="button"
-          onClick={() => setBillingCompanyFilter("All")}
-          className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer shrink-0 border ${
-            billingCompanyFilter === "All"
-              ? "bg-[#083a60] text-white border-[#083a60] shadow-xs"
-              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+          onClick={() => setIsFilterModalOpen(true)}
+          className={`inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all shadow-2xs shrink-0 cursor-pointer ${
+            activeFilterSortCount > 0
+              ? "border-[#083a60] bg-blue-50/70 text-[#083a60] hover:bg-blue-50"
+              : "border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50"
           }`}
+          title="Filter & Sort Options"
+          aria-label="Filter and Sort Options"
         >
-          All ({orders.length})
-        </button>
-        {billingCompanyOptions.map((comp) => {
-          const count = orders.filter((o) => o.billingCompany?.toLowerCase() === comp.toLowerCase()).length;
-          return (
-            <button
-              key={comp}
-              type="button"
-              onClick={() => setBillingCompanyFilter(comp)}
-              className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer shrink-0 border ${
-                billingCompanyFilter.toLowerCase() === comp.toLowerCase()
-                  ? "bg-[#083a60] text-white border-[#083a60] shadow-xs"
-                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              {comp} {count > 0 && <span className="opacity-75 font-normal">({count})</span>}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Quick Date Filter Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-        <span className="text-slate-500 font-semibold text-xs flex items-center gap-1.5 shrink-0 mr-1">
-          <Calendar className="w-3.5 h-3.5 text-slate-400" />
-          <span>Date Filter:</span>
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            setDateFilterPreset("All");
-            setCustomStartDate("");
-            setCustomEndDate("");
-          }}
-          className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer shrink-0 border ${
-            dateFilterPreset === "All" && !customStartDate && !customEndDate
-              ? "bg-[#083a60] text-white border-[#083a60] shadow-xs"
-              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-          }`}
-        >
-          All Dates
-        </button>
-        <button
-          type="button"
-          onClick={() => setDateFilterPreset("ThisMonth")}
-          className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer shrink-0 border ${
-            dateFilterPreset === "ThisMonth"
-              ? "bg-[#083a60] text-white border-[#083a60] shadow-xs"
-              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-          }`}
-        >
-          This Month
-        </button>
-        <button
-          type="button"
-          onClick={() => setDateFilterPreset("LastMonth")}
-          className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer shrink-0 border ${
-            dateFilterPreset === "LastMonth"
-              ? "bg-[#083a60] text-white border-[#083a60] shadow-xs"
-              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-          }`}
-        >
-          Last Month
-        </button>
-        <button
-          type="button"
-          onClick={() => setDateFilterPreset("ThisYear")}
-          className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer shrink-0 border ${
-            dateFilterPreset === "ThisYear"
-              ? "bg-[#083a60] text-white border-[#083a60] shadow-xs"
-              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-          }`}
-        >
-          This Year
-        </button>
-        <button
-          type="button"
-          onClick={() => setDateFilterPreset("Custom")}
-          className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer shrink-0 border ${
-            dateFilterPreset === "Custom" || customStartDate || customEndDate
-              ? "bg-[#083a60] text-white border-[#083a60] shadow-xs"
-              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-          }`}
-        >
-          Custom Range...
-        </button>
-      </div>
-
-      {/* Custom Date Range Picker bar (shows when Custom is active) */}
-      {(dateFilterPreset === "Custom" || customStartDate || customEndDate) && (
-        <div className="flex flex-wrap items-center gap-3 p-3 bg-slate-50/90 rounded-xl border border-slate-200 text-xs shadow-2xs">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-700">From:</span>
-            <input
-              type="date"
-              value={customStartDate}
-              onChange={(e) => {
-                setCustomStartDate(e.target.value);
-                setDateFilterPreset("Custom");
-              }}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-2 focus:ring-[#083a60] focus:outline-none cursor-pointer"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-700">To:</span>
-            <input
-              type="date"
-              value={customEndDate}
-              onChange={(e) => {
-                setCustomEndDate(e.target.value);
-                setDateFilterPreset("Custom");
-              }}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-2 focus:ring-[#083a60] focus:outline-none cursor-pointer"
-            />
-          </div>
-          <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-            <span className="text-slate-500 font-medium">Match:</span>
-            <select
-              value={dateFilterMode}
-              onChange={(e) => setDateFilterMode(e.target.value as "active" | "start")}
-              className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs focus:ring-2 focus:ring-[#083a60] focus:outline-none cursor-pointer font-semibold"
-            >
-              <option value="active">Active in Period</option>
-              <option value="start">Order Start Date</option>
-            </select>
-          </div>
-          {(customStartDate || customEndDate) && (
-            <button
-              type="button"
-              onClick={() => {
-                setCustomStartDate("");
-                setCustomEndDate("");
-                setDateFilterPreset("All");
-              }}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 transition-colors ml-auto cursor-pointer"
-              title="Clear custom date filter"
-            >
-              <X className="w-3.5 h-3.5" />
-              <span>Clear Dates</span>
-            </button>
+          <SlidersHorizontal className="w-4 h-4" />
+          <span className="hidden sm:inline">Filter & Sort</span>
+          {activeFilterSortCount > 0 && (
+            <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[#083a60] text-white text-[11px] font-bold">
+              {activeFilterSortCount}
+            </span>
           )}
-        </div>
-      )}
+        </button>
 
-      {/* Sub-bar: Results summary and Mobile view switcher */}
-      <div className="flex items-center justify-between text-xs font-medium text-slate-500 px-1">
+        {/* Compact "+ Add" button — mobile only */}
+        <button
+          onClick={() => setIsAddModalOpen(true)}
+          className="inline-flex sm:hidden items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold transition-colors shrink-0 cursor-pointer"
+        >
+          <Plus className="w-4 h-4 stroke-[2.5]" />
+          <span>Add</span>
+        </button>
+      </div>
+
+      {/* Sub-bar: Results summary & active filter indicators */}
+      <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-500 px-1 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
           <span>
             Showing <strong className="text-slate-700">{filteredAndSortedOrders.length}</strong> of{" "}
             <strong className="text-slate-700">{orders.length}</strong> orders
           </span>
-          {dateFilterPreset !== "All" && (
+          {statusFilter !== "All" && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-[#083a60] border border-blue-100 font-semibold text-[11px]">
+              Status: {statusFilter}
+            </span>
+          )}
+          {typeFilter !== "All" && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-[#083a60] border border-blue-100 font-semibold text-[11px]">
+              Type: {typeFilter}
+            </span>
+          )}
+          {billingCompanyFilter !== "All" && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-[#083a60] border border-blue-100 font-semibold text-[11px]">
+              Company: {billingCompanyFilter}
+            </span>
+          )}
+          {financialYearFilter !== "All" && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-[#083a60] border border-blue-100 font-semibold text-[11px]">
+              FY {financialYearFilter}
+            </span>
+          )}
+          {(dateFilterPreset !== "All" || customStartDate || customEndDate) && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-[#083a60] border border-blue-100 font-semibold text-[11px]">
               <Calendar className="w-3 h-3 text-[#083a60]" />
-              {dateFilterPreset === "Custom"
+              {dateFilterPreset === "Custom" || customStartDate || customEndDate
                 ? `${customStartDate || "Start"} to ${customEndDate || "End"}`
                 : dateFilterPreset === "ThisMonth"
                 ? "This Month"
                 : dateFilterPreset === "LastMonth"
                 ? "Last Month"
+                : dateFilterPreset === "ThisFY"
+                ? "This FY (Apr–Mar)"
+                : dateFilterPreset === "LastFY"
+                ? "Last FY"
                 : dateFilterPreset === "ThisYear"
-                ? "This Year"
+                ? "This Year (Jan–Dec)"
                 : dateFilterPreset}
             </span>
           )}
-        </div>
-
-        {/* Mobile View Toggle */}
-        <div className="flex sm:hidden items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/80">
-          <button
-            type="button"
-            onClick={() => setViewMode("table")}
-            className={`p-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
-              viewMode === "table"
-                ? "bg-white text-[#083a60] shadow-2xs font-bold"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-            title="Table View"
-          >
-            <TableIcon className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("card")}
-            className={`p-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
-              viewMode === "card"
-                ? "bg-white text-[#083a60] shadow-2xs font-bold"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-            title="Cards View"
-          >
-            <LayoutGrid className="w-3.5 h-3.5" />
-          </button>
+          {sortBy !== "order_asc" && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 font-semibold text-[11px]">
+              Sorted:{" "}
+              {sortBy === "order_desc"
+                ? "Order ID (Desc)"
+                : sortBy === "total_desc"
+                ? "Total: High to Low"
+                : sortBy === "total_asc"
+                ? "Total: Low to High"
+                : sortBy === "customer_asc"
+                ? "Customer (A-Z)"
+                : sortBy === "newest"
+                ? "Newest First"
+                : sortBy}
+            </span>
+          )}
+          {activeFilterSortCount > 0 && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="text-[#083a60] hover:underline font-semibold cursor-pointer ml-1"
+            >
+              Reset
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Main Content: Table View (default), Card Grid, or Empty State */}
+      {/* Main Content: Table View or Empty State */}
       {orders.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center shadow-xs">
           <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto text-slate-400 mb-4">
@@ -868,29 +595,16 @@ export function RentalsView({
             Clear Filters
           </button>
         </div>
-      ) : viewMode === "table" ? (
+      ) : (
         <RentalOrdersTable
           orders={filteredAndSortedOrders}
           totalCount={orders.length}
-          onMarkCompleted={handleMarkCompleted}
           onDeleteClick={(ord) => setOrderToDelete(ord)}
           onViewDetails={(ord) => setSelectedOrderForDetails(ord)}
           onEditClick={(ord) => setOrderToEdit(ord)}
           sortBy={sortBy}
           onSortChange={(newSort) => setSortBy(newSort)}
         />
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filteredAndSortedOrders.map((order) => (
-            <RentalOrderCard
-              key={order.id}
-              order={order}
-              onMarkCompleted={handleMarkCompleted}
-              onDeleteClick={(ord) => setOrderToDelete(ord)}
-              onEditClick={(ord) => setOrderToEdit(ord)}
-            />
-          ))}
-        </div>
       )}
 
       {/* Order Details Modal */}
@@ -945,6 +659,29 @@ export function RentalsView({
           isOpen={Boolean(orderToDelete)}
           onClose={() => setOrderToDelete(null)}
           onConfirm={handleDeleteConfirm}
+        />
+      )}
+
+      {/* Filter & Sort Modal */}
+      {isFilterModalOpen && (
+        <RentalsFilterSortModal
+          isOpen={isFilterModalOpen}
+          onClose={() => setIsFilterModalOpen(false)}
+          currentFilters={{
+            statusFilter,
+            typeFilter,
+            billingCompanyFilter,
+            financialYearFilter,
+            dateFilterPreset,
+            customStartDate,
+            customEndDate,
+            dateFilterMode,
+            sortBy,
+          }}
+          onApply={handleApplyFilterSort}
+          orders={orders}
+          billingCompanyOptions={billingCompanyOptions}
+          financialYearOptions={financialYearOptions}
         />
       )}
     </div>

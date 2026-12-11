@@ -1,24 +1,13 @@
-import { db } from "@/lib/db";
-import { generators, type Generator } from "@/lib/db/schema";
-import { asc } from "drizzle-orm";
+import { type Generator } from "@/lib/db/schema";
 import { GeneratorsView } from "@/components/generators/generators-view";
-import {
-  getLiveLocationsByGenerator,
-  attachLiveLocationToGenerator,
-} from "@/lib/sync-generators";
+import { getCachedGeneratorsWithLocations } from "@/lib/data-cache";
 
 export const dynamic = "force-dynamic";
 
 export default async function GeneratorsPage() {
   let initialGenerators: Generator[] = [];
   try {
-    const liveMap = await getLiveLocationsByGenerator();
-    const rows = await db
-      .select()
-      .from(generators)
-      .orderBy(asc(generators.generatorId), asc(generators.id));
-
-    initialGenerators = rows.map((g) => attachLiveLocationToGenerator(g, liveMap));
+    initialGenerators = await getCachedGeneratorsWithLocations();
   } catch (err) {
     console.error("Error loading generators from database:", err);
   }

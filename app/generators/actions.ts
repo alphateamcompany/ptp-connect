@@ -5,10 +5,11 @@ import { generators } from "@/lib/db/schema";
 import { desc, asc, ilike, or, eq, and, sql, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import {
-  syncGeneratorStatusesWithRentals,
   getLiveLocationsByGenerator,
   attachLiveLocationToGenerator,
 } from "@/lib/sync-generators";
+import { CACHE_TAGS, invalidateTags } from "@/lib/cache-tags";
+import { getCachedGeneratorsWithLocations } from "@/lib/data-cache";
 
 export interface CreateGeneratorInput {
   generatorId: string;
@@ -40,6 +41,11 @@ export interface CreateGeneratorInput {
 
 export async function getGenerators(search?: string, status?: string) {
   try {
+    if ((!search || search.trim() === "") && (!status || status === "All Status" || status === "all")) {
+      const data = await getCachedGeneratorsWithLocations();
+      return { success: true, data };
+    }
+
     const conditions = [];
 
     if (search && search.trim() !== "") {
@@ -76,8 +82,10 @@ export async function getGenerators(search?: string, status?: string) {
       query = query.where(and(...conditions));
     }
 
-    const liveMap = await getLiveLocationsByGenerator();
-    const items = await query.orderBy(asc(generators.generatorId), asc(generators.id));
+    const [liveMap, items] = await Promise.all([
+      getLiveLocationsByGenerator(),
+      query.orderBy(asc(generators.generatorId), asc(generators.id)),
+    ]);
     const dataWithLocations = items.map((g) => attachLiveLocationToGenerator(g, liveMap));
     return { success: true, data: dataWithLocations };
   } catch (error) {
@@ -147,7 +155,9 @@ export async function createGenerator(data: CreateGeneratorInput) {
       })
       .returning();
 
+    invalidateTags(CACHE_TAGS.generators);
     revalidatePath("/generators");
+    revalidatePath("/rentals");
     revalidatePath("/");
 
     const liveMap = await getLiveLocationsByGenerator();
@@ -175,7 +185,9 @@ export async function createGenerator(data: CreateGeneratorInput) {
 export async function deleteGenerator(id: number) {
   try {
     await db.delete(generators).where(eq(generators.id, id));
+    invalidateTags(CACHE_TAGS.generators);
     revalidatePath("/generators");
+    revalidatePath("/rentals");
     revalidatePath("/");
     return { success: true };
   } catch (error) {
@@ -287,7 +299,9 @@ export async function updateGenerator(
       .where(eq(generators.id, id))
       .returning();
 
+    invalidateTags(CACHE_TAGS.generators);
     revalidatePath("/generators");
+    revalidatePath("/rentals");
     revalidatePath("/");
 
     const liveMap = await getLiveLocationsByGenerator();

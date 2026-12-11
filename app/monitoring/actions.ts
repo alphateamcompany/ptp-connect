@@ -9,6 +9,8 @@ import {
 } from "@/lib/db/schema";
 import { desc, ilike, or, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, invalidateTags } from "@/lib/cache-tags";
+import { getCachedSiteLogs, getCachedRentalOrdersForMonitoring } from "@/lib/data-cache";
 
 export interface CreateSiteLogInput {
   orderId?: number | null;
@@ -28,12 +30,16 @@ export interface CreateSiteLogInput {
 
 export async function getSiteLogs(search?: string) {
   try {
-    let query = db.select().from(siteLogs);
+    if (!search || search.trim() === "") {
+      const items = await getCachedSiteLogs();
+      return { success: true, data: items };
+    }
 
-    if (search && search.trim() !== "") {
-      const q = `%${search.trim()}%`;
-      // @ts-expect-error drizzle or conditions typing
-      query = query.where(
+    const q = `%${search.trim()}%`;
+    const items = await db
+      .select()
+      .from(siteLogs)
+      .where(
         or(
           ilike(siteLogs.orderNumber, q),
           ilike(siteLogs.customerName, q),
@@ -41,10 +47,8 @@ export async function getSiteLogs(search?: string) {
           ilike(siteLogs.location, q),
           ilike(siteLogs.operatorRemarks, q)
         )
-      );
-    }
-
-    const items = await query.orderBy(desc(siteLogs.id));
+      )
+      .orderBy(desc(siteLogs.id));
     return { success: true, data: items };
   } catch (error) {
     console.error("Failed to fetch site logs:", error);
@@ -58,11 +62,7 @@ export async function getSiteLogs(search?: string) {
 
 export async function getRentalOrdersForMonitoring() {
   try {
-    const orders = await db
-      .select()
-      .from(rentalOrders)
-      .orderBy(desc(rentalOrders.id));
-
+    const orders = await getCachedRentalOrdersForMonitoring();
     return { success: true, data: orders };
   } catch (error) {
     console.error("Failed to fetch rental orders for monitoring:", error);
@@ -110,6 +110,7 @@ export async function createSiteLog(data: CreateSiteLogInput) {
       })
       .returning();
 
+    invalidateTags(CACHE_TAGS.monitoring);
     revalidatePath("/monitoring");
     revalidatePath("/site-monitoring");
     revalidatePath("/rentals");
@@ -135,6 +136,7 @@ export async function deleteSiteLog(
       .where(eq(siteLogs.id, id))
       .returning();
 
+    invalidateTags(CACHE_TAGS.monitoring);
     revalidatePath("/monitoring");
     revalidatePath("/site-monitoring");
     revalidatePath("/rentals");
