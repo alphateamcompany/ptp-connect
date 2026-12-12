@@ -86,7 +86,7 @@ const navItems: NavItem[] = [
 
 const SIDEBAR_STORAGE_KEY = "ptp-sidebar-collapsed";
 const SIDEBAR_COLLAPSE_EVENT = "ptp-sidebar-collapsed-change";
-let memoryCollapsed = false;
+let memoryCollapsed = true;
 
 function subscribeCollapsed(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -108,7 +108,7 @@ function getCollapsedSnapshot() {
 }
 
 function getServerCollapsedSnapshot() {
-  return false;
+  return true;
 }
 
 export function Sidebar() {

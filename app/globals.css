@@ -23,3 +23,99 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Native <dialog> modal scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Right-edge slide-over side panel (<dialog>) */
+.side-panel-dialog {
+  margin: 0 0 0 auto;
+  padding: 0;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.24s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .side-panel-dialog {
+    transform: translateX(100%);
+  }
+}
+
+.side-panel-dialog[open] {
+  display: flex;
+}
+
+.side-panel-dialog[open]:where(:not([data-closing])) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateX(0);
+
+    @starting-style {
+      transform: translateX(100%);
+    }
+  }
+
+  &::backdrop {
+    background-color: rgb(15 23 42 / 0.35);
+    backdrop-filter: blur(2px);
+
+    @starting-style {
+      background-color: rgb(15 23 42 / 0);
+      backdrop-filter: blur(0px);
+    }
+  }
+}
+
+.side-panel-dialog::backdrop {
+  background-color: rgb(15 23 42 / 0);
+  backdrop-filter: blur(0px);
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 0.24s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-panel-dialog,
+  .side-panel-dialog::backdrop {
+    transition-duration: 0.1s;
+  }
+}
+
+@media print {
+  .side-panel-dialog[open] {
+    position: static;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    transform: none;
+    opacity: 1;
+    box-shadow: none;
+    border: none;
+    overflow: visible;
+  }
+
+  .side-panel-dialog::backdrop {
+    display: none;
+  }
+}
