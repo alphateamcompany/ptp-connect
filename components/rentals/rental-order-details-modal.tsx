@@ -7,15 +7,7 @@ import {
   Pencil,
   CheckCircle2,
   Trash2,
-  Fuel,
-  UserCheck,
-  Zap,
-  Building2,
-  ShieldCheck,
   Loader2,
-  MapPin,
-  FileText,
-  Gauge,
 } from "lucide-react";
 import { RentalOrder } from "@/lib/db/schema";
 import { SidePanel, useSidePanelClose } from "@/components/ui/side-panel";
@@ -147,140 +139,175 @@ function RentalOrderDetailsContent({
   return (
     <div className="flex flex-col h-full bg-white print:h-auto">
       {/* Header Bar */}
-      <div className="flex items-center justify-between px-6 sm:px-7 pt-5 pb-4 border-b border-slate-100 shrink-0 print:hidden">
-        <div className="flex items-center gap-3">
-          <span className="font-mono text-sm font-bold text-[#083a60] bg-blue-50/70 border border-blue-100 px-2.5 py-1 rounded-lg">
-            {order.orderNumber}
+      <div className="flex items-start justify-between gap-4 px-6 sm:px-7 pt-5 pb-4 border-b border-slate-200 shrink-0 print:hidden">
+        <div className="min-w-0">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 block mb-1">
+            Rental Agreement Record
           </span>
-          <span
-            className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-              isCompleted
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200/70"
-                : "bg-sky-50 text-sky-700 border-sky-200/70"
-            }`}
-          >
-            {isCompleted ? "Completed" : "Active"}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleClose}
-            type="button"
-            disabled={isCompleting}
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-            title="Close panel"
-            aria-label="Close"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Content Body */}
-      <div className="flex-1 overflow-y-auto px-6 sm:px-7 py-5 space-y-6 print:overflow-visible print:px-0">
-        {/* Order Title */}
-        <div>
-          <h1
-            id="rental-details-title"
-            className="text-xl font-bold text-slate-900 tracking-tight"
-          >
-            Rental Agreement Details
-          </h1>
-          <p className="text-xs font-medium text-slate-500 mt-1">
-            Created on {order.createdAt ? new Date(order.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—"}
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1
+              id="rental-details-title"
+              className="font-mono text-lg font-bold text-slate-900 tracking-tight"
+            >
+              {order.orderNumber}
+            </h1>
+            <span
+              className={`px-2.5 py-0.5 rounded-md text-xs font-semibold border ${
+                isCompleted
+                  ? "bg-slate-100 text-slate-700 border-slate-200"
+                  : "bg-blue-50 text-blue-700 border-blue-200"
+              }`}
+            >
+              {isCompleted ? "Completed" : "Active"}
+            </span>
+          </div>
+          <p className="text-xs font-medium text-slate-500 mt-1 tabular-nums">
+            Created on{" "}
+            {order.createdAt
+              ? new Date(order.createdAt).toLocaleDateString("en-IN", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                })
+              : "—"}
           </p>
         </div>
 
-          {/* Primary Info Cards */}
-          <div className="grid grid-cols-1 gap-4">
-            {/* Customer Box */}
-            <div className="bg-slate-50/70 border border-slate-300 rounded-xl p-4">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                <Building2 className="w-3.5 h-3.5 text-slate-400" />
-                <span>Customer</span>
-              </div>
-              <div className="font-bold text-slate-900 text-base">
-                {order.customerName}
-              </div>
-              {order.billingCompany && (
-                <div className="text-xs text-slate-600 font-medium mt-1 flex items-center gap-1">
-                  <span>Billed by:</span>
-                  <span className="font-bold text-[#083a60] bg-blue-50 border border-blue-100 px-1.5 py-0.2 rounded text-[11px]">
-                    {order.billingCompany}
-                  </span>
-                </div>
-              )}
-              {order.customerId && (
-                <div className="text-xs text-slate-500 mt-0.5">
-                  Customer ID: #{order.customerId}
-                </div>
-              )}
-            </div>
+        <button
+          onClick={handleClose}
+          type="button"
+          disabled={isCompleting}
+          className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+          title="Close panel"
+          aria-label="Close"
+        >
+          <X className="w-5 h-5" aria-hidden="true" />
+        </button>
+      </div>
 
-            {/* Generator Box */}
-            <div className="bg-slate-50/70 border border-slate-300 rounded-xl p-4">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                <Zap className="w-3.5 h-3.5 text-amber-500" />
-                <span>Generator</span>
-              </div>
-              <div className="font-bold text-slate-900 text-base">
-                {order.generatorName}
-              </div>
-              {order.generatorKva && (
-                <div className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                  <Zap className="w-3 h-3 text-amber-600" />
-                  <span>{order.generatorKva} kVA</span>
-                </div>
-              )}
-              {order.generatorId && (
-                <div className="text-xs text-slate-500 mt-0.5">
-                  Generator ID: #{order.generatorId}
-                </div>
-              )}
-            </div>
+      {/* Content Body */}
+      <div className="flex-1 overflow-y-auto px-6 sm:px-7 py-6 space-y-6 print:overflow-visible print:px-0">
+        {/* Contracting Party & Assigned Asset */}
+        <section
+          aria-labelledby="ro-parties-heading"
+          className="bg-white rounded-xl border border-slate-200 overflow-hidden"
+        >
+          <div className="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200">
+            <span
+              id="ro-parties-heading"
+              className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 block"
+            >
+              Contracting Party &amp; Assigned Asset
+            </span>
           </div>
 
-          {/* Rental Details Grid */}
-          <div className="border border-slate-300 rounded-xl p-4 bg-white space-y-4">
-            <h3 className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-              Terms & Schedule
-            </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-              <div>
-                <span className="text-slate-400 block mb-1">Start Date</span>
-                <span className="font-bold text-slate-800 text-sm">
-                  {formatDate(order.startDate)}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-400 block mb-1">End Date</span>
-                <span className="font-bold text-slate-800 text-sm">
-                  {formatDate(order.endDate)}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-400 block mb-1">Billing Type</span>
-                <span className="inline-block px-2.5 py-0.5 rounded-md font-semibold bg-blue-50 text-blue-700 border border-blue-200/60">
-                  {order.rentalType || "Monthly"}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-400 block mb-1">
-                  {getRateLabel(order.rentalType)}
-                </span>
-                <span className="font-bold text-slate-900 text-sm">
-                  {formatINR(order.dailyRate)}/{getRateUnit(order.rentalType)}
-                </span>
-              </div>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-slate-200">
+            <div className="bg-white px-4 py-3.5">
+              <dt className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                Customer
+              </dt>
+              <dd className="mt-1">
+                <div className="font-semibold text-slate-900 text-sm sm:text-base">
+                  {order.customerName}
+                </div>
+                {order.billingCompany && (
+                  <div className="text-xs text-slate-600 font-medium mt-1.5 flex items-center gap-1.5 flex-wrap">
+                    <span>Billed by:</span>
+                    <span className="font-semibold text-slate-800 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-[11px]">
+                      {order.billingCompany}
+                    </span>
+                  </div>
+                )}
+                {order.customerId && (
+                  <div className="text-xs text-slate-500 mt-1 font-mono tabular-nums">
+                    Customer ID: #{order.customerId}
+                  </div>
+                )}
+              </dd>
             </div>
 
+            <div className="bg-white px-4 py-3.5">
+              <dt className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                Generator Asset
+              </dt>
+              <dd className="mt-1">
+                <div className="font-semibold text-slate-900 text-sm sm:text-base">
+                  {order.generatorName}
+                </div>
+                {order.generatorKva && (
+                  <div className="inline-flex items-center mt-1.5 px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200 tabular-nums">
+                    {order.generatorKva} kVA
+                  </div>
+                )}
+                {order.generatorId && (
+                  <div className="text-xs text-slate-500 mt-1 font-mono tabular-nums">
+                    Generator ID: #{order.generatorId}
+                  </div>
+                )}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        {/* Contract Terms, Schedule & Deployment */}
+        <section
+          aria-labelledby="ro-terms-heading"
+          className="bg-white rounded-xl border border-slate-200 overflow-hidden"
+        >
+          <div className="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200">
+            <h2
+              id="ro-terms-heading"
+              className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500"
+            >
+              Contract Terms, Schedule &amp; Deployment
+            </h2>
+          </div>
+
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-slate-200">
+            <div className="bg-white px-4 py-3.5 flex flex-col justify-between gap-1.5">
+              <dt className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                Start Date
+              </dt>
+              <dd className="font-semibold text-slate-900 text-sm tabular-nums">
+                {formatDate(order.startDate)}
+              </dd>
+            </div>
+            <div className="bg-white px-4 py-3.5 flex flex-col justify-between gap-1.5">
+              <dt className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                End Date
+              </dt>
+              <dd className="font-semibold text-slate-900 text-sm tabular-nums">
+                {formatDate(order.endDate)}
+              </dd>
+            </div>
+            <div className="bg-white px-4 py-3.5 flex flex-col justify-between gap-1.5">
+              <dt className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                Billing Type
+              </dt>
+              <dd>
+                <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
+                  {order.rentalType || "Monthly"}
+                </span>
+              </dd>
+            </div>
+            <div className="bg-white px-4 py-3.5 flex flex-col justify-between gap-1.5">
+              <dt className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                {getRateLabel(order.rentalType)}
+              </dt>
+              <dd className="font-semibold text-slate-900 text-sm tabular-nums">
+                {formatINR(order.dailyRate)}/{getRateUnit(order.rentalType)}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="divide-y divide-slate-200 border-t border-slate-200">
             {/* Site / Delivery Location */}
             {order.siteLocation && (
-              <div className="pt-2 border-t border-slate-100 flex items-center gap-2 text-xs">
-                <span className="text-slate-500 font-medium">Site / Location:</span>
-                <span className="font-semibold text-slate-800 flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400" />
+              <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                  Site / Delivery Location
+                </span>
+                <span className="font-semibold text-slate-900">
                   {order.siteLocation}
                 </span>
               </div>
@@ -288,143 +315,163 @@ function RentalOrderDetailsContent({
 
             {/* Delivery Challan & E-Way Bill */}
             {(order.dcNumber || order.ewayBill) && (
-              <div className="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                {order.dcNumber ? (
-                  <div className="flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span className="text-slate-500 font-medium">DC Number:</span>
-                    <span className="font-semibold text-slate-800 bg-slate-50 px-2 py-0.5 rounded border border-slate-200/80 font-mono">
-                      {order.dcNumber}
-                    </span>
-                  </div>
-                ) : null}
-                {order.ewayBill ? (
-                  <div className="flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span className="text-slate-500 font-medium">E-Way Bill:</span>
-                    <span className="font-semibold text-slate-800 bg-slate-50 px-2 py-0.5 rounded border border-slate-200/80 font-mono">
-                      {order.ewayBill}
-                    </span>
-                  </div>
-                ) : null}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-slate-200 text-xs">
+                <div className="bg-white px-4 py-3">
+                  <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">
+                    DC Number
+                  </span>
+                  <span className="mt-1 inline-block font-mono font-semibold text-slate-900 tabular-nums">
+                    {order.dcNumber || <span className="font-sans font-normal text-slate-400">—</span>}
+                  </span>
+                </div>
+                <div className="bg-white px-4 py-3">
+                  <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">
+                    E-Way Bill
+                  </span>
+                  <span className="mt-1 inline-block font-mono font-semibold text-slate-900 tabular-nums">
+                    {order.ewayBill || <span className="font-sans font-normal text-slate-400">—</span>}
+                  </span>
+                </div>
               </div>
             )}
 
             {/* Meter Reading / Hours */}
-            {(order.startHours !== null && order.startHours !== undefined || order.closeHours !== null && order.closeHours !== undefined) && (
-              <div className="flex items-center justify-between flex-wrap gap-3 text-xs bg-slate-50/70 px-3 py-2.5 rounded-lg border border-slate-300">
-                <div className="flex items-center gap-1.5 text-slate-600 font-semibold">
-                  <Gauge className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Meter Reading:</span>
-                </div>
-                <div className="flex items-center gap-3.5 flex-wrap font-mono text-xs">
+            {(order.startHours !== null && order.startHours !== undefined ||
+              order.closeHours !== null && order.closeHours !== undefined) && (
+              <div className="px-4 py-3 flex items-center justify-between flex-wrap gap-3 text-xs bg-white">
+                <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                  Meter Reading (Hours)
+                </span>
+                <div className="flex items-center gap-4 flex-wrap font-mono text-xs tabular-nums">
                   <div>
-                    <span className="text-slate-400 font-sans text-[11px] mr-1">Start:</span>
-                    <span className="font-semibold text-slate-800">
-                      {order.startHours !== null && order.startHours !== undefined ? `${order.startHours} hrs` : "—"}
+                    <span className="text-slate-500 font-sans text-[11px] mr-1">Start:</span>
+                    <span className="font-semibold text-slate-900">
+                      {order.startHours !== null && order.startHours !== undefined
+                        ? `${order.startHours} hrs`
+                        : "—"}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 font-sans text-[11px] mr-1">Close:</span>
-                    <span className="font-semibold text-slate-800">
-                      {order.closeHours !== null && order.closeHours !== undefined ? `${order.closeHours} hrs` : "—"}
+                    <span className="text-slate-500 font-sans text-[11px] mr-1">Close:</span>
+                    <span className="font-semibold text-slate-900">
+                      {order.closeHours !== null && order.closeHours !== undefined
+                        ? `${order.closeHours} hrs`
+                        : "—"}
                     </span>
                   </div>
-                  {order.startHours !== null && order.startHours !== undefined && order.closeHours !== null && order.closeHours !== undefined && (
-                    <div className="bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
-                      <span className="text-blue-600 font-sans text-[11px] mr-1">Total Run:</span>
-                      <span className="font-bold text-blue-900">
-                        {Math.max(0, Number(order.closeHours) - Number(order.startHours)).toFixed(2).replace(/\.?0+$/, "")} hrs
-                      </span>
-                    </div>
-                  )}
+                  {order.startHours !== null &&
+                    order.startHours !== undefined &&
+                    order.closeHours !== null &&
+                    order.closeHours !== undefined && (
+                      <div className="bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
+                        <span className="text-slate-600 font-sans text-[11px] mr-1">
+                          Total Run:
+                        </span>
+                        <span className="font-semibold text-slate-900">
+                          {Math.max(0, Number(order.closeHours) - Number(order.startHours))
+                            .toFixed(2)
+                            .replace(/\.?0+$/, "")}{" "}
+                          hrs
+                        </span>
+                      </div>
+                    )}
                 </div>
               </div>
             )}
 
             {/* Inclusions */}
-            <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-              <span className="text-xs text-slate-500 font-medium mr-1">
-                Inclusions:
+            <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs bg-white">
+              <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                Contract Inclusions
               </span>
-              {order.dieselIncluded ? (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                  <Fuel className="w-3.5 h-3.5 text-amber-600" />
-                  Diesel Included{order.dieselValue ? ` (${order.dieselValue})` : ""}
-                </span>
-              ) : null}
-              {order.operatorIncluded ? (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                  <UserCheck className="w-3.5 h-3.5 text-amber-600" />
-                  Operator Included
-                </span>
-              ) : null}
-              {!order.dieselIncluded && !order.operatorIncluded && (
-                <span className="text-xs text-slate-400 italic">
-                  Standard rental (no additional inclusions)
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Financial Breakdown */}
-          <div className="border border-slate-300 rounded-xl p-4 bg-slate-50/50">
-            <h3 className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-3">
-              Financial Breakdown
-            </h3>
-            <div className="space-y-2 text-sm">
-              <div className="flex items-center justify-between text-slate-600">
-                <span>Rental Charge</span>
-                <span className="font-semibold text-slate-900">
-                  {formatINR(order.rentalCharge)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-slate-600">
-                <span>GST ({order.gstRate ? `${order.gstRate}%` : "18%"})</span>
-                <span className="font-semibold text-slate-900">
-                  {formatINR(order.gstAmount)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-slate-600">
-                <span>Transport Charges</span>
-                <span className="font-semibold text-slate-900">
-                  {formatINR(order.transportCharges)}
-                </span>
-              </div>
-              {Number(order.securityDeposit) > 0 && (
-                <div className="flex items-center justify-between text-slate-600">
-                  <span className="flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    Advance Payment
+              <div className="flex flex-wrap items-center gap-2">
+                {order.dieselIncluded ? (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
+                    Diesel Included{order.dieselValue ? ` (${order.dieselValue})` : ""}
                   </span>
-                  <span className="font-semibold text-slate-900">
-                    {formatINR(order.securityDeposit)}
+                ) : null}
+                {order.operatorIncluded ? (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
+                    Operator Included
                   </span>
-                </div>
-              )}
-              <div className="border-t border-slate-200 pt-2 flex items-center justify-between">
-                <span className="font-bold text-slate-900 text-base">
-                  Grand Total
-                </span>
-                <span className="font-extrabold text-[#083a60] text-xl">
-                  {formatINR(order.totalAmount)}
-                </span>
+                ) : null}
+                {!order.dieselIncluded && !order.operatorIncluded && (
+                  <span className="text-xs text-slate-400">
+                    Standard rental (no additional inclusions)
+                  </span>
+                )}
               </div>
             </div>
           </div>
+        </section>
 
-          {/* Notes */}
-          {order.notes && (
-            <div className="border border-slate-300 rounded-xl p-4 bg-white">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                Note
-              </h4>
-              <div className="p-3 rounded-lg border border-slate-300 bg-slate-50 text-sm text-slate-700 whitespace-pre-wrap">
-                {order.notes}
-              </div>
+        {/* Financial Breakdown */}
+        <section
+          aria-labelledby="ro-financial-heading"
+          className="border border-slate-200 rounded-xl bg-white overflow-hidden"
+        >
+          <div className="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200">
+            <h2
+              id="ro-financial-heading"
+              className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500"
+            >
+              Financial &amp; Tax Breakdown
+            </h2>
+          </div>
+
+          <div className="px-4 sm:px-5 py-3.5 space-y-2.5 text-sm">
+            <div className="flex items-center justify-between text-slate-600">
+              <span>Rental Charge</span>
+              <span className="font-semibold text-slate-900 tabular-nums">
+                {formatINR(order.rentalCharge)}
+              </span>
             </div>
-          )}
-        </div>
+            <div className="flex items-center justify-between text-slate-600">
+              <span>GST ({order.gstRate ? `${order.gstRate}%` : "18%"})</span>
+              <span className="font-semibold text-slate-900 tabular-nums">
+                {formatINR(order.gstAmount)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-slate-600">
+              <span>Transport Charges</span>
+              <span className="font-semibold text-slate-900 tabular-nums">
+                {formatINR(order.transportCharges)}
+              </span>
+            </div>
+            {Number(order.securityDeposit) > 0 && (
+              <div className="flex items-center justify-between text-slate-600">
+                <span>Advance Payment</span>
+                <span className="font-semibold text-slate-900 tabular-nums">
+                  {formatINR(order.securityDeposit)}
+                </span>
+              </div>
+            )}
+            <div className="border-t border-slate-200 pt-2.5 flex items-center justify-between">
+              <span className="font-bold text-slate-900 text-sm uppercase tracking-wider">
+                Grand Total
+              </span>
+              <span className="font-bold text-[#083a60] text-xl tabular-nums">
+                {formatINR(order.totalAmount)}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Notes */}
+        {order.notes && (
+          <section aria-labelledby="ro-notes-heading" className="space-y-2">
+            <h2
+              id="ro-notes-heading"
+              className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500"
+            >
+              Agreement Notes
+            </h2>
+            <div className="px-4 py-3.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
+              {order.notes}
+            </div>
+          </section>
+        )}
+      </div>
 
         {/* Footer Actions */}
         <div className="px-6 sm:px-7 py-4 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between gap-3 shrink-0 print:hidden">

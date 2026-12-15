@@ -1,34 +1,52 @@
 "use client";
 
-import React, { useState } from "react";
-import { Generator } from "@/lib/db/schema";
+import React, { useState, Fragment } from "react";
+import { Generator, RentalOrder } from "@/lib/db/schema";
 import {
   MapPin,
-  Clock,
   Trash2,
-  AlertCircle,
   Zap,
   Plus,
   Pencil,
   ExternalLink,
+  History,
+  ChevronDown,
 } from "lucide-react";
+import { GeneratorOrderDropdownList } from "./generator-order-history";
 
 interface GeneratorTableProps {
   generators: Generator[];
+  orderHistoryByGeneratorId?: Record<number, RentalOrder[]>;
   onEdit: (generator: Generator) => void;
   onDelete: (id: number) => Promise<void>;
   onOpenAddModal: () => void;
   onRowClick?: (generator: Generator) => void;
+  onViewOrderHistory?: (generator: Generator) => void;
 }
 
 export function GeneratorTable({
   generators,
+  orderHistoryByGeneratorId = {},
   onEdit,
   onDelete,
   onOpenAddModal,
   onRowClick,
+  onViewOrderHistory,
 }: GeneratorTableProps) {
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<number>>(() => new Set());
+
+  const toggleHistoryDropdown = (id: number) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
 
   const formatCurrency = (val: string | number | null) => {
     if (!val) return "-";
@@ -147,134 +165,180 @@ export function GeneratorTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {generators.map((gen) => (
-              <tr
-                key={gen.id}
-                onClick={() => onRowClick?.(gen)}
-                className={`hover:bg-slate-50/70 transition-colors group ${
-                  onRowClick ? "cursor-pointer" : ""
-                }`}
-              >
-                {/* ID */}
-                <td className="py-4 px-5 whitespace-nowrap">
-                  <span className="font-mono font-semibold text-xs text-[#083a60] bg-blue-50/70 border border-blue-100 px-2.5 py-1 rounded-lg inline-block whitespace-nowrap">
-                    {gen.generatorId}
-                  </span>
-                </td>
+            {generators.map((gen) => {
+              const genOrders = orderHistoryByGeneratorId[gen.id] ?? [];
+              const isExpanded = expandedIds.has(gen.id);
 
-                {/* Assert ID */}
-                <td className="py-4 px-4 whitespace-nowrap">
-                  {gen.assetId ? (
-                    <span className="font-mono font-medium text-xs text-slate-700 bg-slate-100 border border-slate-200/80 px-2.5 py-1 rounded-lg inline-block">
-                      {gen.assetId}
-                    </span>
-                  ) : (
-                    <span className="text-xs text-slate-400 font-mono">—</span>
-                  )}
-                </td>
-
-                {/* Generator Name & Model */}
-                <td className="py-4 px-4">
-                  <div className="font-semibold text-slate-900 leading-tight">
-                    {gen.name}
-                  </div>
-                  {gen.model && (
-                    <div className="text-xs text-slate-500 font-medium mt-0.5">
-                      {gen.model}
-                    </div>
-                  )}
-                </td>
-
-                {/* Capacity */}
-                <td className="py-4 px-4 hidden sm:table-cell">
-                  <span className="font-bold text-slate-800">
-                    {gen.capacityKva}
-                  </span>
-                  <span className="text-xs text-slate-500 ml-1 font-medium">
-                    kVA
-                  </span>
-                </td>
-
-                {/* Current Location (Live from Active Rental Orders / Yard) */}
-                <td className="py-4 px-4 hidden sm:table-cell">
-                  {gen.currentLocation ? (
-                    <div className="flex items-center gap-1.5 text-slate-700 text-xs font-medium">
-                      <MapPin
-                        className={`w-3.5 h-3.5 shrink-0 ${
-                          gen.status?.toLowerCase() === "on rent"
-                            ? "text-blue-500"
-                            : "text-slate-400"
-                        }`}
-                      />
-                      <span className="truncate max-w-[160px]" title={gen.currentLocation}>
-                        {gen.currentLocation}
+              return (
+                <Fragment key={gen.id}>
+                  <tr
+                    onClick={() => onRowClick?.(gen)}
+                    className={`hover:bg-slate-50/70 transition-colors group ${
+                      onRowClick ? "cursor-pointer" : ""
+                    } ${isExpanded ? "bg-slate-50/60" : ""}`}
+                  >
+                    {/* ID */}
+                    <td className="py-4 px-5 whitespace-nowrap">
+                      <span className="font-mono font-semibold text-xs text-[#083a60] bg-blue-50/70 border border-blue-100 px-2.5 py-1 rounded-lg inline-block whitespace-nowrap">
+                        {gen.generatorId}
                       </span>
-                    </div>
-                  ) : (
-                    <span className="text-xs text-slate-400">—</span>
+                    </td>
+
+                    {/* Assert ID */}
+                    <td className="py-4 px-4 whitespace-nowrap">
+                      {gen.assetId ? (
+                        <span className="font-mono font-medium text-xs text-slate-700 bg-slate-100 border border-slate-200/80 px-2.5 py-1 rounded-lg inline-block">
+                          {gen.assetId}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-400 font-mono">—</span>
+                      )}
+                    </td>
+
+                    {/* Generator Name & Model */}
+                    <td className="py-4 px-4">
+                      <div className="font-semibold text-slate-900 leading-tight">
+                        {gen.name}
+                      </div>
+                      {gen.model && (
+                        <div className="text-xs text-slate-500 font-medium mt-0.5">
+                          {gen.model}
+                        </div>
+                      )}
+                    </td>
+
+                    {/* Capacity */}
+                    <td className="py-4 px-4 hidden sm:table-cell">
+                      <span className="font-bold text-slate-800">
+                        {gen.capacityKva}
+                      </span>
+                      <span className="text-xs text-slate-500 ml-1 font-medium">
+                        kVA
+                      </span>
+                    </td>
+
+                    {/* Current Location (Live from Active Rental Orders / Yard) */}
+                    <td className="py-4 px-4 hidden sm:table-cell">
+                      {gen.currentLocation ? (
+                        <div className="flex items-center gap-1.5 text-slate-700 text-xs font-medium">
+                          <MapPin
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              gen.status?.toLowerCase() === "on rent"
+                                ? "text-blue-500"
+                                : "text-slate-400"
+                            }`}
+                          />
+                          <span className="truncate max-w-[160px]" title={gen.currentLocation}>
+                            {gen.currentLocation}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">—</span>
+                      )}
+                    </td>
+
+                    {/* Purchased Year */}
+                    <td className="py-4 px-4 hidden sm:table-cell whitespace-nowrap">
+                      <div className="text-xs font-semibold text-slate-800">
+                        {getPurchasedYear(gen.purchaseDate)}
+                      </div>
+                      {gen.purchaseCost && (
+                        <div className="text-[11px] text-slate-400 mt-0.5">
+                          {formatCurrency(gen.purchaseCost)}
+                        </div>
+                      )}
+                    </td>
+
+                    {/* Status */}
+                    <td className="py-4 px-4">{getStatusBadge(gen.status)}</td>
+
+                    {/* Actions */}
+                    <td className="py-4 px-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleHistoryDropdown(gen.id);
+                          }}
+                          aria-expanded={isExpanded}
+                          title={isExpanded ? "Hide order history" : "Show order history"}
+                          aria-label={`Order history for ${gen.name} (${genOrders.length} orders)`}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${
+                            isExpanded
+                              ? "bg-[#083a60] text-white border-[#083a60]"
+                              : genOrders.length > 0
+                                ? "bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-[#083a60] hover:border-blue-200"
+                                : "bg-white text-slate-400 border-slate-200/80 hover:bg-slate-50 hover:text-slate-600"
+                          }`}
+                        >
+                          <History className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{genOrders.length}</span>
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                              isExpanded ? "rotate-180" : ""
+                            }`}
+                            aria-hidden="true"
+                          />
+                        </button>
+                        {gen.driveLink && (
+                          <a
+                            href={gen.driveLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            title="Open Drive Link"
+                            aria-label={`Open Drive link for ${gen.name}`}
+                            className="p-1.5 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer shrink-0 inline-flex items-center"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEdit(gen);
+                          }}
+                          title="Edit generator"
+                          aria-label={`Edit ${gen.name}`}
+                          className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer shrink-0"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteClick(gen);
+                          }}
+                          disabled={deletingId === gen.id}
+                          title="Delete generator"
+                          aria-label={`Delete ${gen.name}`}
+                          className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-40 cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  {isExpanded && (
+                    <tr className="bg-slate-50/70">
+                      <td colSpan={8} className="px-4 sm:px-5 py-3.5">
+                        <GeneratorOrderDropdownList
+                          orders={genOrders}
+                          generatorCode={gen.generatorId}
+                          onOpenFullHistory={
+                            onViewOrderHistory ? () => onViewOrderHistory(gen) : undefined
+                          }
+                        />
+                      </td>
+                    </tr>
                   )}
-                </td>
-
-                {/* Purchased Year */}
-                <td className="py-4 px-4 hidden sm:table-cell whitespace-nowrap">
-                  <div className="text-xs font-semibold text-slate-800">
-                    {getPurchasedYear(gen.purchaseDate)}
-                  </div>
-                  {gen.purchaseCost && (
-                    <div className="text-[11px] text-slate-400 mt-0.5">
-                      {formatCurrency(gen.purchaseCost)}
-                    </div>
-                  )}
-                </td>
-
-                {/* Status */}
-                <td className="py-4 px-4">{getStatusBadge(gen.status)}</td>
-
-                {/* Actions */}
-                <td className="py-4 px-4 text-right">
-                  <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
-                    {gen.driveLink && (
-                      <a
-                        href={gen.driveLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        title="Open Drive Link"
-                        aria-label={`Open Drive link for ${gen.name}`}
-                        className="p-1.5 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer shrink-0 inline-flex items-center"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onEdit(gen);
-                      }}
-                      title="Edit generator"
-                      aria-label={`Edit ${gen.name}`}
-                      className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer shrink-0"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteClick(gen);
-                      }}
-                      disabled={deletingId === gen.id}
-                      title="Delete generator"
-                      aria-label={`Delete ${gen.name}`}
-                      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-40 cursor-pointer shrink-0"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>

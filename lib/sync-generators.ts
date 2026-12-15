@@ -1,6 +1,130 @@
 import { db } from "@/lib/db";
-import { generators, rentalOrders, type Generator } from "@/lib/db/schema";
-import { eq, sql, inArray, or, ilike, desc, asc } from "drizzle-orm";
+import { generators, rentalOrders, type Generator, type RentalOrder } from "@/lib/db/schema";
+import { eq, sql, inArray, desc, asc } from "drizzle-orm";
+
+interface GeneratorMatchCandidate {
+  id: number;
+  generatorId?: string | null;
+  name: string;
+  model: string | null;
+  capacityKva: string | number | null;
+}
+
+/**
+ * Resolves an unlinked rental order (generatorId === null) to a generator row
+ * using generatorId, name, model hint in parentheses, and kVA capacity.
+ */
+export function matchOrderToGenerator<T extends GeneratorMatchCandidate>(
+  order: { generatorName?: string | null; generatorKva?: string | null },
+  allGenerators: T[]
+): T | undefined {
+  if (!order.generatorName) return undefined;
+  const trimmed = order.generatorName.trim();
+  if (!trimmed) return undefined;
+
+  const trimmedLower = trimmed.toLowerCase();
+  const parenMatch = trimmed.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+  const baseName = (parenMatch ? parenMatch[1] : trimmed.split("(")[0]).trim();
+  const baseLower = baseName.toLowerCase();
+  const modelHint = parenMatch ? parenMatch[2].trim().toLowerCase() : "";
+  const kvaHint = order.generatorKva ? Number(order.generatorKva) : NaN;
+
+  const candidates = allGenerators.filter((g) => {
+    const gName = g.name?.trim().toLowerCase() || "";
+    const gCode = g.generatorId?.trim().toLowerCase() || "";
+    return (
+      gName === trimmedLower ||
+      gCode === trimmedLower ||
+      gName === baseLower ||
+      (baseLower.length > 0 && gName.includes(baseLower))
+    );
+  });
+
+  if (candidates.length === 0) return undefined;
+
+  return (
+    candidates.find(
+      (g) =>
+        modelHint &&
+        g.model?.trim().toLowerCase() === modelHint &&
+        (isNaN(kvaHint) || Number(g.capacityKva) === kvaHint)
+    ) ||
+    candidates.find((g) => !isNaN(kvaHint) && Number(g.capacityKva) === kvaHint) ||
+    candidates[0]
+  );
+}
+
+function parseStartDateTimestamp(dateStr: string | null | undefined): number {
+  if (!dateStr || !dateStr.trim()) return 0;
+  const trimmed = dateStr.trim();
+
+  const ymdMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (ymdMatch) {
+    return new Date(
+      parseInt(ymdMatch[1], 10),
+      parseInt(ymdMatch[2], 10) - 1,
+      parseInt(ymdMatch[3], 10)
+    ).getTime();
+  }
+
+  const dmyMatch = trimmed.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dmyMatch) {
+    return new Date(
+      parseInt(dmyMatch[3], 10),
+      parseInt(dmyMatch[2], 10) - 1,
+      parseInt(dmyMatch[1], 10)
+    ).getTime();
+  }
+
+  const parsed = new Date(trimmed);
+  return isNaN(parsed.getTime()) ? 0 : parsed.getTime();
+}
+
+/**
+ * Groups rental orders by generator ID (falling back to name/model/kVA matching
+ * for legacy unlinked orders), sorted with Active orders first and newest first.
+ */
+export function buildGeneratorOrderHistoryMap(
+  allGenerators: Generator[],
+  allOrders: RentalOrder[]
+): Record<number, RentalOrder[]> {
+  const map: Record<number, RentalOrder[]> = {};
+  const genById = new Map<number, Generator>();
+
+  for (const gen of allGenerators) {
+    map[gen.id] = [];
+    genById.set(gen.id, gen);
+  }
+
+  for (const order of allOrders) {
+    let targetGenId = order.generatorId ?? null;
+    if (targetGenId !== null && !genById.has(targetGenId)) {
+      targetGenId = null;
+    }
+    if (targetGenId === null) {
+      const matched = matchOrderToGenerator(order, allGenerators);
+      if (matched) targetGenId = matched.id;
+    }
+    if (targetGenId !== null && map[targetGenId]) {
+      map[targetGenId].push(order);
+    }
+  }
+
+  for (const genId of Object.keys(map)) {
+    map[Number(genId)].sort((a, b) => {
+      const aActive = a.status?.toLowerCase() === "active" ? 1 : 0;
+      const bActive = b.status?.toLowerCase() === "active" ? 1 : 0;
+      if (aActive !== bActive) return bActive - aActive;
+
+      const dateDiff = parseStartDateTimestamp(b.startDate) - parseStartDateTimestamp(a.startDate);
+      if (dateDiff !== 0) return dateDiff;
+
+      return b.id - a.id;
+    });
+  }
+
+  return map;
+}
 
 /**
  * Checks whether the rental period for a given end date is over.
@@ -105,43 +229,18 @@ export async function syncGeneratorStatusesWithRentals(targetGeneratorId?: numbe
     }
 
     if (unlinkedActiveOrders.length > 0) {
+      const candidateGens = await db
+        .select({
+          id: generators.id,
+          generatorId: generators.generatorId,
+          name: generators.name,
+          model: generators.model,
+          capacityKva: generators.capacityKva,
+        })
+        .from(generators);
+
       for (const order of unlinkedActiveOrders) {
-        if (!order.generatorName) continue;
-        const trimmed = order.generatorName.trim();
-        const parenMatch = trimmed.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
-        const baseName = (parenMatch ? parenMatch[1] : trimmed.split("(")[0]).trim();
-        const modelHint = parenMatch ? parenMatch[2].trim().toLowerCase() : "";
-        const kvaHint = order.generatorKva ? Number(order.generatorKva) : NaN;
-
-        const candidates = await db
-          .select({
-            id: generators.id,
-            name: generators.name,
-            model: generators.model,
-            capacityKva: generators.capacityKva,
-          })
-          .from(generators)
-          .where(
-            or(
-              eq(generators.name, trimmed),
-              eq(generators.generatorId, trimmed),
-              eq(generators.name, baseName),
-              ilike(generators.name, `%${baseName}%`)
-            )
-          );
-
-        const matched =
-          candidates.find(
-            (g) =>
-              modelHint &&
-              g.model?.trim().toLowerCase() === modelHint &&
-              (isNaN(kvaHint) || Number(g.capacityKva) === kvaHint)
-          ) ||
-          candidates.find(
-            (g) => !isNaN(kvaHint) && Number(g.capacityKva) === kvaHint
-          ) ||
-          candidates[0];
-
+        const matched = matchOrderToGenerator(order, candidateGens);
         if (matched) {
           await db
             .update(rentalOrders)

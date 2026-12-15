@@ -3,19 +3,27 @@ import { RentalsView } from "@/components/rentals/rentals-view";
 
 export const dynamic = "force-dynamic";
 
-export default async function RentalsPage() {
-  const [ordersRes, options] = await Promise.all([
+export default async function RentalsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ search?: string | string[] }>;
+}) {
+  const [ordersRes, options, resolvedParams] = await Promise.all([
     getRentalOrders(),
     getFormDataOptions(),
+    searchParams ?? Promise.resolve({} as { search?: string | string[] }),
   ]);
 
   const initialOrders = ordersRes.success && ordersRes.data ? ordersRes.data : [];
+  const rawSearch = resolvedParams?.search;
+  const initialSearch = Array.isArray(rawSearch) ? rawSearch[0] ?? "" : rawSearch ?? "";
 
   return (
     <RentalsView
       initialOrders={initialOrders}
       customers={options.customers}
       generators={options.generators}
+      initialSearch={initialSearch}
     />
   );
 }

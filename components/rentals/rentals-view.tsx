@@ -4,10 +4,8 @@ import React, { useState, useMemo } from "react";
 import {
   Plus,
   CheckCircle2,
-  FileText,
   Search,
   X,
-  Filter,
   Calendar,
   ChevronDown,
   SlidersHorizontal,
@@ -102,12 +100,14 @@ interface RentalsViewProps {
   initialOrders: RentalOrder[];
   customers: Customer[];
   generators: Generator[];
+  initialSearch?: string;
 }
 
 export function RentalsView({
   initialOrders,
   customers: initialCustomers,
   generators: initialGenerators,
+  initialSearch = "",
 }: RentalsViewProps) {
   const [orders, setOrders] = useState<RentalOrder[]>(initialOrders);
   const [prevInitialOrders, setPrevInitialOrders] = useState(initialOrders);
@@ -136,7 +136,12 @@ export function RentalsView({
   const [notification, setNotification] = useState<string | null>(null);
 
   // Search, Filter, and Sort states
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
+  const [prevInitialSearch, setPrevInitialSearch] = useState(initialSearch);
+  if (prevInitialSearch !== initialSearch) {
+    setPrevInitialSearch(initialSearch);
+    setSearchQuery(initialSearch);
+  }
   const [statusFilter, setStatusFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
   const [billingCompanyFilter, setBillingCompanyFilter] = useState("All");
@@ -559,11 +564,11 @@ export function RentalsView({
 
       {/* Main Content: Table View or Empty State */}
       {orders.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center shadow-xs">
-          <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto text-slate-400 mb-4">
-            <FileText className="w-7 h-7" />
-          </div>
-          <h3 className="text-base font-semibold text-slate-800">
+        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center shadow-2xs">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 block mb-1">
+            Rental Agreements Ledger
+          </span>
+          <h3 className="text-base font-semibold text-slate-900">
             No rental orders yet
           </h3>
           <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
@@ -578,11 +583,11 @@ export function RentalsView({
           </button>
         </div>
       ) : filteredAndSortedOrders.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center shadow-xs">
-          <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto text-slate-400 mb-4">
-            <Filter className="w-7 h-7" />
-          </div>
-          <h3 className="text-base font-semibold text-slate-800">
+        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center shadow-2xs">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 block mb-1">
+            Rental Agreements Ledger
+          </span>
+          <h3 className="text-base font-semibold text-slate-900">
             No orders match your filters
           </h3>
           <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">

@@ -7,9 +7,6 @@ import {
   Trash2,
   ChevronDown,
   ArrowUpDown,
-  Calendar,
-  MapPin,
-  Zap,
 } from "lucide-react";
 import { RentalOrder } from "@/lib/db/schema";
 
@@ -156,9 +153,9 @@ export function RentalOrdersTable({
                 Rental Period
               </th>
 
-              {/* Type & Rate */}
+              {/* Rate */}
               <th className="py-3.5 px-4 font-bold whitespace-nowrap">
-                Type & Rate
+                Rate
               </th>
 
               {/* Status */}
@@ -185,11 +182,11 @@ export function RentalOrdersTable({
                 >
                   {/* Order Number */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
-                    <span className="font-mono font-semibold text-xs text-[#083a60] bg-blue-50/70 border border-blue-100 px-2.5 py-1 rounded-lg inline-block whitespace-nowrap group-hover:border-blue-200 transition-colors">
+                    <span className="font-mono font-semibold text-xs text-[#083a60] bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-md inline-block whitespace-nowrap group-hover:border-slate-300 transition-colors tabular-nums">
                       {order.orderNumber}
                     </span>
                     {(order.dcNumber || order.ewayBill) && (
-                      <div className="flex flex-col gap-0.5 mt-1 font-mono text-[10px] text-slate-500">
+                      <div className="flex flex-col gap-0.5 mt-1 font-mono text-[10px] text-slate-500 tabular-nums">
                         {order.dcNumber && <span title={`DC: ${order.dcNumber}`}>DC: {order.dcNumber}</span>}
                         {order.ewayBill && <span title={`E-Way: ${order.ewayBill}`}>E-Way: {order.ewayBill}</span>}
                       </div>
@@ -203,7 +200,7 @@ export function RentalOrdersTable({
                     </div>
                     {order.billingCompany && (
                       <div className="mt-0.5 truncate max-w-[200px]" title={`Billed by ${order.billingCompany}`}>
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#083a60] bg-blue-50 border border-blue-100 px-1.5 py-0.2 rounded text-[10px]">
+                        <span className="inline-flex items-center font-medium text-slate-700 bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded text-[10px]">
                           Billed by: {order.billingCompany}
                         </span>
                       </div>
@@ -213,10 +210,9 @@ export function RentalOrdersTable({
                   {/* Site */}
                   <td className="py-3.5 px-4">
                     {order.siteLocation ? (
-                      <div className="flex items-center gap-1.5 text-xs text-slate-700 max-w-[180px] truncate" title={order.siteLocation}>
-                        <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="truncate">{order.siteLocation}</span>
-                      </div>
+                      <span className="text-xs font-medium text-slate-700 max-w-[180px] truncate block" title={order.siteLocation}>
+                        {order.siteLocation}
+                      </span>
                     ) : (
                       <span className="text-slate-400 text-xs">—</span>
                     )}
@@ -228,47 +224,38 @@ export function RentalOrdersTable({
                       {order.generatorName}
                     </div>
                     {(order.generatorKva || extractKva(order.generatorName)) && (
-                      <div className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/60">
-                        <Zap className="w-2.5 h-2.5 text-amber-600" />
-                        <span>{order.generatorKva || extractKva(order.generatorName)} kVA</span>
+                      <div className="inline-flex items-center mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 tabular-nums">
+                        {order.generatorKva || extractKva(order.generatorName)} kVA
                       </div>
                     )}
                   </td>
 
                   {/* Rental Period */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
-                    <div className="flex items-center gap-1.5 text-xs text-slate-700">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="font-medium">
-                        {formatDate(order.startDate)} – {formatDate(order.endDate)}
-                      </span>
+                    <div className="text-xs text-slate-700 font-medium tabular-nums">
+                      {formatDate(order.startDate)} – {formatDate(order.endDate)}
                     </div>
                     {(order.startHours !== null && order.startHours !== undefined || order.closeHours !== null && order.closeHours !== undefined) && (
-                      <div className="text-[10px] text-slate-500 font-mono mt-0.5 pl-5">
+                      <div className="text-[10px] text-slate-500 font-mono mt-0.5 tabular-nums">
                         Hrs: {order.startHours ?? "—"} – {order.closeHours ?? "—"}
                       </div>
                     )}
                   </td>
 
-                  {/* Type & Rate */}
+                  {/* Rate */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
-                    <div className="flex items-center gap-2">
-                      <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/60">
-                        {order.rentalType || "Monthly"}
-                      </span>
-                      <span className="text-xs font-semibold text-slate-800">
-                        {formatINR(order.dailyRate)}/{getRateUnitShort(order.rentalType)}
-                      </span>
-                    </div>
+                    <span className="text-xs font-semibold text-slate-800 tabular-nums">
+                      {formatINR(order.dailyRate)}/{getRateUnitShort(order.rentalType)}
+                    </span>
                   </td>
 
                   {/* Status */}
                   <td className="py-3.5 px-4 whitespace-nowrap text-center">
                     <span
-                      className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-tight border ${
+                      className={`inline-block px-2.5 py-0.5 rounded-md text-xs font-semibold tracking-tight border ${
                         isCompleted
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200/70"
-                          : "bg-sky-50 text-sky-700 border-sky-200/70"
+                          ? "bg-slate-100 text-slate-700 border-slate-200"
+                          : "bg-blue-50 text-blue-700 border-blue-200"
                       }`}
                     >
                       {isCompleted ? "Completed" : "Active"}

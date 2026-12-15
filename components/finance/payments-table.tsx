@@ -135,7 +135,7 @@ export function PaymentsTable({
 
                 {/* Status */}
                 <td className="py-3.5 px-4 whitespace-nowrap text-center">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                     <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.2]" />
                     {pay.status || "Completed"}
                   </span>

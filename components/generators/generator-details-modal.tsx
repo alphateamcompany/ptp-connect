@@ -1,26 +1,25 @@
 "use client";
 
-import React, { useState } from "react";
-import { Generator } from "@/lib/db/schema";
+import React, { useState, useRef, useId } from "react";
+import { Generator, RentalOrder } from "@/lib/db/schema";
 import { SidePanel, useSidePanelClose } from "@/components/ui/side-panel";
+import { GeneratorOrderHistoryPanel } from "./generator-order-history";
 import {
   X,
   Edit,
   Trash2,
-  Cpu,
-  MapPin,
-  Clock,
-  Zap,
-  Calendar,
-  IndianRupee,
-  Fuel,
   ExternalLink,
-  User,
   Phone,
+  History,
+  Info,
 } from "lucide-react";
+
+type GeneratorDetailsTab = "details" | "history";
 
 interface GeneratorDetailsModalProps {
   generator: Generator | null;
+  orders?: RentalOrder[];
+  initialTab?: GeneratorDetailsTab;
   isOpen: boolean;
   onClose: () => void;
   onEdit: (generator: Generator) => void;
@@ -29,6 +28,8 @@ interface GeneratorDetailsModalProps {
 
 export function GeneratorDetailsModal({
   generator,
+  orders = [],
+  initialTab = "details",
   isOpen,
   onClose,
   onEdit,
@@ -47,7 +48,10 @@ export function GeneratorDetailsModal({
       className="sm:max-w-2xl"
     >
       <GeneratorDetailsContent
+        key={`${generator.id}-${initialTab}`}
         generator={generator}
+        orders={orders}
+        initialTab={initialTab}
         isDeleting={isDeleting}
         setIsDeleting={setIsDeleting}
         onClose={onClose}
@@ -60,18 +64,48 @@ export function GeneratorDetailsModal({
 
 function GeneratorDetailsContent({
   generator,
+  orders,
+  initialTab,
   isDeleting,
   setIsDeleting,
   onClose,
   onEdit,
   onDelete,
-}: Omit<GeneratorDetailsModalProps, "isOpen" | "generator"> & {
+}: Omit<GeneratorDetailsModalProps, "isOpen" | "generator" | "orders" | "initialTab"> & {
   generator: Generator;
+  orders: RentalOrder[];
+  initialTab: GeneratorDetailsTab;
   isDeleting: boolean;
   setIsDeleting: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
   const requestClose = useSidePanelClose();
   const handleClose = requestClose ?? onClose;
+  const [activeTab, setActiveTab] = useState<GeneratorDetailsTab>(initialTab);
+  const instanceId = useId();
+  const detailsTabId = `${instanceId}-details-tab`;
+  const historyTabId = `${instanceId}-history-tab`;
+  const detailsTabRef = useRef<HTMLButtonElement>(null);
+  const historyTabRef = useRef<HTMLButtonElement>(null);
+
+  const selectTabAndFocus = (tab: GeneratorDetailsTab) => {
+    setActiveTab(tab);
+    const targetRef = tab === "details" ? detailsTabRef : historyTabRef;
+    targetRef.current?.focus();
+    targetRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      selectTabAndFocus(activeTab === "details" ? "history" : "details");
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      selectTabAndFocus("details");
+    } else if (e.key === "End") {
+      e.preventDefault();
+      selectTabAndFocus("history");
+    }
+  };
 
   const formatCurrency = (val: string | number | null) => {
     if (!val) return "Not specified";
@@ -88,45 +122,49 @@ function GeneratorDetailsContent({
     const s = status.toLowerCase();
     if (s === "available") {
       return (
-        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-600 border border-emerald-200">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
           Available
         </span>
       );
     }
     if (s === "breakdown") {
       return (
-        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-600 border border-red-200">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
           Breakdown
         </span>
       );
     }
     if (s === "maintenance" || s === "under maintenance") {
       return (
-        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
           Maintenance
         </span>
       );
     }
     if (s === "on rent") {
       return (
-        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
           On Rent
         </span>
       );
     }
     if (s === "sales" || s === "sold") {
       return (
-        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300">
           Sales
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
         {status}
       </span>
     );
   };
+
+  const currentLocationDisplay =
+    generator.currentLocation ||
+    (generator.status?.toLowerCase() === "sales" ? "—" : "Main Yard");
 
   const handleDelete = async () => {
     if (isDeleting) return;
@@ -144,277 +182,365 @@ function GeneratorDetailsContent({
   return (
     <div className="flex flex-col h-full bg-white">
       {/* Header */}
-      <div className="flex items-center justify-between px-6 sm:px-7 pt-5 pb-4 border-b border-slate-100 shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#0c4a7e] flex items-center justify-center shrink-0">
-            <Cpu className="w-5 h-5 text-amber-400 stroke-[2.3]" aria-hidden="true" />
+      <div className="flex items-start justify-between gap-4 px-6 sm:px-7 pt-5 pb-4 border-b border-slate-200 shrink-0">
+        <div className="min-w-0">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 block mb-1">
+            Fleet Asset Record
+          </span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1
+              id="generator-details-modal-title"
+              className="font-bold text-slate-900 text-lg tracking-tight font-mono"
+            >
+              {generator.generatorId}
+            </h1>
+            {generator.assetId && (
+              <span className="text-xs font-mono font-medium text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
+                Assert ID: {generator.assetId}
+              </span>
+            )}
+            {getStatusBadge(generator.status)}
           </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1
-                id="generator-details-modal-title"
-                className="font-bold text-slate-900 text-lg tracking-tight"
-              >
-                {generator.generatorId}
-              </h1>
-              {generator.assetId && (
-                <span className="text-xs font-mono font-semibold text-[#083a60] bg-blue-50/80 border border-blue-200/80 px-2 py-0.5 rounded-md">
-                  Assert ID: {generator.assetId}
-                </span>
-              )}
-              {getStatusBadge(generator.status)}
-            </div>
-            <p className="text-xs text-slate-500 font-medium mt-0.5">
-              {generator.name} • {generator.model}
-            </p>
-          </div>
+          <p className="text-xs text-slate-500 font-medium mt-1 truncate">
+            {generator.name}
+            {generator.model ? ` · ${generator.model}` : ""}
+          </p>
         </div>
 
         <button
           type="button"
           onClick={handleClose}
           disabled={isDeleting}
-          className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
+          className="rounded-lg p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
           aria-label="Close"
         >
           <X className="w-5 h-5" aria-hidden="true" />
         </button>
       </div>
 
+      {/* Section Tabs: Details | Order History */}
+      <div
+        role="tablist"
+        aria-label="Generator sections"
+        className="flex items-center gap-1 px-6 sm:px-7 border-b border-slate-200/80 bg-slate-50/50 shrink-0 overflow-x-auto"
+      >
+        <button
+          ref={detailsTabRef}
+          type="button"
+          role="tab"
+          id={detailsTabId}
+          aria-selected={activeTab === "details"}
+          tabIndex={activeTab === "details" ? 0 : -1}
+          onClick={() => setActiveTab("details")}
+          onKeyDown={handleTabKeyDown}
+          className="relative inline-flex items-center gap-2 px-3.5 py-3 text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors text-slate-500 hover:text-slate-800 aria-selected:text-[#083a60] after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:border-b-[3px] after:border-transparent aria-selected:after:border-[#083a60]"
+        >
+          <Info className="w-4 h-4" aria-hidden="true" />
+          <span>Details</span>
+        </button>
+
+        <button
+          ref={historyTabRef}
+          type="button"
+          role="tab"
+          id={historyTabId}
+          aria-selected={activeTab === "history"}
+          tabIndex={activeTab === "history" ? 0 : -1}
+          onClick={() => setActiveTab("history")}
+          onKeyDown={handleTabKeyDown}
+          className="relative inline-flex items-center gap-2 px-3.5 py-3 text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors text-slate-500 hover:text-slate-800 aria-selected:text-[#083a60] after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:border-b-[3px] after:border-transparent aria-selected:after:border-[#083a60]"
+        >
+          <History className="w-4 h-4" aria-hidden="true" />
+          <span>Order History</span>
+          <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-slate-200/80 text-slate-700">
+            {orders.length}
+          </span>
+        </button>
+      </div>
+
       {/* Panel Body */}
-      <div className="flex-1 overflow-y-auto px-6 sm:px-7 py-6 space-y-6">
-        {/* Main Title & Key Metrics Banner */}
-        <div className="bg-slate-50/80 rounded-2xl p-5 border border-slate-100">
-          <h2 className="font-bold text-lg text-slate-900">
-            {generator.name}
-          </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4 pt-4 border-t border-slate-200/60">
-              <div>
-                <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider block">
-                  Capacity
-                </span>
-                <span className="text-base font-bold text-slate-900 mt-0.5 flex items-center gap-1">
-                  <Zap className="w-4 h-4 text-amber-500" />
-                  {parseFloat(String(generator.capacityKva))} kVA
-                </span>
-              </div>
-              <div>
-                <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider block">
-                  Purchased Running Hours
-                </span>
-                <span className="text-base font-bold text-slate-900 mt-0.5 flex items-center gap-1">
-                  <Clock className="w-4 h-4 text-blue-500" />
-                  {(generator.currentHours ?? 0)} hrs
-                </span>
-              </div>
-              <div>
-                <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider block">
-                  Fuel Tank
-                </span>
-                <span className="text-base font-bold text-slate-900 mt-0.5 flex items-center gap-1">
-                  <Fuel className="w-4 h-4 text-emerald-500" />
-                  {generator.fuelTankLiters ? `${generator.fuelTankLiters} L` : "N/A"}
-                </span>
-              </div>
-              <div>
-                <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider block">
-                  Current Location
-                </span>
-                <span className="text-sm font-bold text-slate-900 mt-0.5 flex items-center gap-1 truncate">
-                  <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
-                  <span className="truncate">
-                    {generator.currentLocation ||
-                      (generator.status?.toLowerCase() === "sales"
-                        ? "—"
-                        : "Main Yard")}
-                  </span>
-                </span>
-              </div>
+      <div className="flex-1 overflow-y-auto">
+        {/* Tab Panel 1: Details */}
+        <div role="tabpanel" aria-labelledby={detailsTabId} hidden={activeTab !== "details"}>
+          <div className="px-6 sm:px-7 py-6 space-y-6">
+        {/* Asset Specification & Custody Summary */}
+        <section
+          aria-labelledby="asset-spec-heading"
+          className="bg-white rounded-xl border border-slate-200 overflow-hidden"
+        >
+          <div className="px-4 sm:px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <span
+                id="asset-spec-heading"
+                className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 block"
+              >
+                Fleet Asset Specification &amp; Custody
+              </span>
+              <h2 className="font-semibold text-base text-slate-900 tracking-tight mt-0.5 truncate">
+                {generator.name}
+              </h2>
             </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab("history")}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold text-[#083a60] bg-white hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer shrink-0 tabular-nums"
+            >
+              <span>
+                {orders.length} {orders.length === 1 ? "Order" : "Orders"} in History
+              </span>
+            </button>
           </div>
 
-          {/* Technical Details Grid */}
-          <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-              Machinery & Identification
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm bg-white rounded-xl">
-              <div className="p-3.5 rounded-xl border border-slate-100 bg-[#f8fafc]/60">
-                <span className="text-xs text-slate-500 block">Year of Manufacture</span>
-                <span className="font-semibold text-slate-800 mt-0.5 block">
-                  {generator.manufacturingYear || "-"}
-                </span>
-              </div>
-              <div className="p-3.5 rounded-xl border border-slate-100 bg-[#f8fafc]/60">
-                <span className="text-xs text-slate-500 block">Serial Number</span>
-                <span className="font-semibold text-slate-800 mt-0.5 block font-mono text-xs">
-                  {generator.serialNumber || "-"}
-                </span>
-              </div>
-              <div className="p-3.5 rounded-xl border border-slate-100 bg-[#f8fafc]/60">
-                <span className="text-xs text-slate-500 block">Engine Make</span>
-                <span className="font-semibold text-slate-800 mt-0.5 block">
-                  {generator.engineMake || "-"}
-                </span>
-              </div>
-              <div className="p-3.5 rounded-xl border border-slate-100 bg-[#f8fafc]/60">
-                <span className="text-xs text-slate-500 block">Engine Number</span>
-                <span className="font-semibold text-slate-800 mt-0.5 block font-mono text-xs">
-                  {generator.engineNumber || "-"}
-                </span>
-              </div>
-              <div className="p-3.5 rounded-xl border border-slate-100 bg-[#f8fafc]/60">
-                <span className="text-xs text-slate-500 block">Alternator Make</span>
-                <span className="font-semibold text-slate-800 mt-0.5 block">
-                  {generator.alternatorMake || "-"}
-                </span>
-              </div>
-              <div className="p-3.5 rounded-xl border border-slate-100 bg-[#f8fafc]/60">
-                <span className="text-xs text-slate-500 block">Alternator Number</span>
-                <span className="font-semibold text-slate-800 mt-0.5 block font-mono text-xs">
-                  {generator.alternatorNumber || "-"}
-                </span>
-              </div>
-              <div className="p-3.5 rounded-xl border border-slate-100 bg-[#f8fafc]/60">
-                <span className="text-xs text-slate-500 block">Controller Type</span>
-                <span className="font-semibold text-slate-800 mt-0.5 block">
-                  {generator.controllerType || "-"}
-                </span>
-              </div>
-              <div className="p-3.5 rounded-xl border border-slate-100 bg-[#f8fafc]/60">
-                <span className="text-xs text-slate-500 block">Model</span>
-                <span className="font-semibold text-slate-800 mt-0.5 block">
-                  {generator.model || "-"}
-                </span>
-              </div>
-              <div className="p-3.5 rounded-xl border border-slate-100 bg-[#f8fafc]/60">
-                <span className="text-xs text-slate-500 block">Assert ID</span>
-                <span className="font-semibold text-slate-800 mt-0.5 block font-mono text-xs">
-                  {generator.assetId || "-"}
-                </span>
-              </div>
-              <div className="p-3.5 rounded-xl border border-slate-100 bg-[#f8fafc]/60">
-                <span className="text-xs text-slate-500 block">Drive Link</span>
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-slate-200">
+            <div className="bg-white px-4 py-3.5 flex flex-col justify-between gap-2">
+              <dt className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider leading-snug">
+                Capacity
+              </dt>
+              <dd className="text-sm sm:text-[15px] font-semibold text-slate-900 tabular-nums">
+                {parseFloat(String(generator.capacityKva))} kVA
+              </dd>
+            </div>
+
+            <div className="bg-white px-4 py-3.5 flex flex-col justify-between gap-2">
+              <dt className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider leading-snug">
+                Purchased Running Hours
+              </dt>
+              <dd className="text-sm sm:text-[15px] font-semibold text-slate-900 tabular-nums">
+                {generator.currentHours ?? 0} hrs
+              </dd>
+            </div>
+
+            <div className="bg-white px-4 py-3.5 flex flex-col justify-between gap-2">
+              <dt className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider leading-snug">
+                Fuel Tank
+              </dt>
+              <dd
+                className={`text-sm sm:text-[15px] tabular-nums ${
+                  generator.fuelTankLiters
+                    ? "font-semibold text-slate-900"
+                    : "font-medium text-slate-500"
+                }`}
+              >
+                {generator.fuelTankLiters ? `${generator.fuelTankLiters} L` : "N/A"}
+              </dd>
+            </div>
+
+            <div className="bg-white px-4 py-3.5 flex flex-col justify-between gap-2 min-w-0">
+              <dt className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider leading-snug">
+                Current Location
+              </dt>
+              <dd
+                className="text-sm sm:text-[15px] font-semibold text-slate-900 truncate"
+                title={currentLocationDisplay}
+              >
+                {currentLocationDisplay}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        {/* Technical Details Grid */}
+        <section aria-labelledby="machinery-id-heading">
+          <h2
+            id="machinery-id-heading"
+            className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 mb-2.5"
+          >
+            Machinery &amp; Identification
+          </h2>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-slate-200 border border-slate-200 rounded-xl overflow-hidden text-sm">
+            <div className="bg-white px-4 py-3">
+              <dt className="text-xs text-slate-500">Year of Manufacture</dt>
+              <dd className="font-semibold text-slate-900 mt-0.5 tabular-nums">
+                {generator.manufacturingYear || <span className="text-slate-400 font-normal">—</span>}
+              </dd>
+            </div>
+            <div className="bg-white px-4 py-3">
+              <dt className="text-xs text-slate-500">Serial Number</dt>
+              <dd className="font-semibold text-slate-900 mt-0.5 font-mono text-xs">
+                {generator.serialNumber || <span className="text-slate-400 font-normal font-sans">—</span>}
+              </dd>
+            </div>
+            <div className="bg-white px-4 py-3">
+              <dt className="text-xs text-slate-500">Engine Make</dt>
+              <dd className="font-semibold text-slate-900 mt-0.5">
+                {generator.engineMake || <span className="text-slate-400 font-normal">—</span>}
+              </dd>
+            </div>
+            <div className="bg-white px-4 py-3">
+              <dt className="text-xs text-slate-500">Engine Number</dt>
+              <dd className="font-semibold text-slate-900 mt-0.5 font-mono text-xs">
+                {generator.engineNumber || <span className="text-slate-400 font-normal font-sans">—</span>}
+              </dd>
+            </div>
+            <div className="bg-white px-4 py-3">
+              <dt className="text-xs text-slate-500">Alternator Make</dt>
+              <dd className="font-semibold text-slate-900 mt-0.5">
+                {generator.alternatorMake || <span className="text-slate-400 font-normal">—</span>}
+              </dd>
+            </div>
+            <div className="bg-white px-4 py-3">
+              <dt className="text-xs text-slate-500">Alternator Number</dt>
+              <dd className="font-semibold text-slate-900 mt-0.5 font-mono text-xs">
+                {generator.alternatorNumber || <span className="text-slate-400 font-normal font-sans">—</span>}
+              </dd>
+            </div>
+            <div className="bg-white px-4 py-3">
+              <dt className="text-xs text-slate-500">Controller Type</dt>
+              <dd className="font-semibold text-slate-900 mt-0.5">
+                {generator.controllerType || <span className="text-slate-400 font-normal">—</span>}
+              </dd>
+            </div>
+            <div className="bg-white px-4 py-3">
+              <dt className="text-xs text-slate-500">Model</dt>
+              <dd className="font-semibold text-slate-900 mt-0.5">
+                {generator.model || <span className="text-slate-400 font-normal">—</span>}
+              </dd>
+            </div>
+            <div className="bg-white px-4 py-3">
+              <dt className="text-xs text-slate-500">Assert ID</dt>
+              <dd className="font-semibold text-slate-900 mt-0.5 font-mono text-xs">
+                {generator.assetId || <span className="text-slate-400 font-normal font-sans">—</span>}
+              </dd>
+            </div>
+            <div className="bg-white px-4 py-3">
+              <dt className="text-xs text-slate-500">Drive Link</dt>
+              <dd className="mt-0.5">
                 {generator.driveLink ? (
                   <a
                     href={generator.driveLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline mt-1 truncate max-w-full"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#083a60] hover:text-[#0c4a7e] hover:underline truncate max-w-full"
                     title={generator.driveLink}
                   >
-                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">Open Drive Link</span>
                   </a>
                 ) : (
-                  <span className="text-slate-400 mt-0.5 block text-xs">-</span>
+                  <span className="text-slate-400 text-xs">—</span>
                 )}
-              </div>
+              </dd>
             </div>
-          </div>
+          </dl>
+        </section>
 
-          {/* Commercial & Financial Details */}
-          <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-              Purchase & Commercial Details
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
-              <div className="p-3.5 rounded-xl border border-slate-100 bg-[#f8fafc]/60 flex items-center justify-between">
-                <div>
-                  <span className="text-xs text-slate-500 block">Purchase Date</span>
-                  <span className="font-semibold text-slate-800 mt-0.5 block">
-                    {generator.purchaseDate || "Not recorded"}
-                  </span>
-                </div>
-                <Calendar className="w-5 h-5 text-slate-400" />
-              </div>
-              <div className="p-3.5 rounded-xl border border-slate-100 bg-[#f8fafc]/60 flex items-center justify-between">
-                <div>
-                  <span className="text-xs text-slate-500 block">Purchase Cost</span>
-                  <span className="font-semibold text-slate-800 mt-0.5 block">
-                    {formatCurrency(generator.purchaseCost)}
-                  </span>
-                </div>
-                <IndianRupee className="w-5 h-5 text-slate-400" />
-              </div>
-              <div className="p-3.5 rounded-xl border border-slate-100 bg-[#f8fafc]/60 flex items-center justify-between">
-                <div>
-                  <span className="text-xs text-slate-500 block">Purchased Location</span>
-                  <span className="font-semibold text-slate-800 mt-0.5 block">
-                    {generator.location || "Not recorded"}
-                  </span>
-                </div>
-                <MapPin className="w-5 h-5 text-slate-400" />
-              </div>
+        {/* Commercial & Financial Details */}
+        <section aria-labelledby="commercial-details-heading">
+          <h2
+            id="commercial-details-heading"
+            className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 mb-2.5"
+          >
+            Purchase &amp; Commercial Details
+          </h2>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-slate-200 border border-slate-200 rounded-xl overflow-hidden text-sm">
+            <div className="bg-white px-4 py-3">
+              <dt className="text-xs text-slate-500">Purchase Date</dt>
+              <dd className="font-semibold text-slate-900 mt-0.5 tabular-nums">
+                {generator.purchaseDate || (
+                  <span className="text-slate-400 font-normal">Not recorded</span>
+                )}
+              </dd>
             </div>
-          </div>
-
-          {/* Buying & Selling Person Details */}
-          <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-              Buying & Selling Contacts
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
-              <div className="p-3.5 rounded-xl border border-slate-100 bg-[#f8fafc]/60">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <User className="w-4 h-4 text-[#083a60]" />
-                  <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                    Buying Person
-                  </span>
-                </div>
-                <div className="font-semibold text-slate-900 text-sm">
-                  {generator.buyingPersonName || "-"}
-                </div>
-                {generator.buyingPersonPhone ? (
-                  <a
-                    href={`tel:${generator.buyingPersonPhone}`}
-                    className="inline-flex items-center gap-1.5 text-xs text-blue-600 hover:text-blue-700 font-medium mt-1"
-                  >
-                    <Phone className="w-3.5 h-3.5" />
-                    {generator.buyingPersonPhone}
-                  </a>
+            <div className="bg-white px-4 py-3">
+              <dt className="text-xs text-slate-500">Purchase Cost</dt>
+              <dd className="font-semibold text-slate-900 mt-0.5 tabular-nums">
+                {generator.purchaseCost ? (
+                  formatCurrency(generator.purchaseCost)
                 ) : (
-                  <div className="text-xs text-slate-400 mt-1">No phone recorded</div>
+                  <span className="text-slate-400 font-normal">Not recorded</span>
                 )}
-              </div>
+              </dd>
+            </div>
+            <div className="bg-white px-4 py-3 sm:col-span-2">
+              <dt className="text-xs text-slate-500">Purchased Location</dt>
+              <dd className="font-semibold text-slate-900 mt-0.5">
+                {generator.location || (
+                  <span className="text-slate-400 font-normal">Not recorded</span>
+                )}
+              </dd>
+            </div>
+          </dl>
+        </section>
 
-              <div className="p-3.5 rounded-xl border border-slate-100 bg-[#f8fafc]/60">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <User className="w-4 h-4 text-purple-600" />
-                  <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                    Selling Person
-                  </span>
-                </div>
-                <div className="font-semibold text-slate-900 text-sm">
-                  {generator.sellingPersonName || "-"}
-                </div>
-                {generator.sellingPersonPhone ? (
-                  <a
-                    href={`tel:${generator.sellingPersonPhone}`}
-                    className="inline-flex items-center gap-1.5 text-xs text-blue-600 hover:text-blue-700 font-medium mt-1"
-                  >
-                    <Phone className="w-3.5 h-3.5" />
-                    {generator.sellingPersonPhone}
-                  </a>
-                ) : (
-                  <div className="text-xs text-slate-400 mt-1">No phone recorded</div>
+        {/* Buying & Selling Person Details */}
+        <section aria-labelledby="contacts-heading">
+          <h2
+            id="contacts-heading"
+            className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 mb-2.5"
+          >
+            Buying &amp; Selling Contacts
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-slate-200 border border-slate-200 rounded-xl overflow-hidden text-sm">
+            <div className="bg-white px-4 py-3.5">
+              <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
+                Buying Person
+              </span>
+              <div className="font-semibold text-slate-900 text-sm">
+                {generator.buyingPersonName || (
+                  <span className="text-slate-400 font-normal">—</span>
                 )}
               </div>
+              {generator.buyingPersonPhone ? (
+                <a
+                  href={`tel:${generator.buyingPersonPhone}`}
+                  className="inline-flex items-center gap-1.5 text-xs text-[#083a60] hover:text-[#0c4a7e] hover:underline font-medium mt-1 tabular-nums"
+                >
+                  <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                  {generator.buyingPersonPhone}
+                </a>
+              ) : (
+                <div className="text-xs text-slate-400 mt-1">No phone recorded</div>
+              )}
+            </div>
+
+            <div className="bg-white px-4 py-3.5">
+              <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
+                Selling Person
+              </span>
+              <div className="font-semibold text-slate-900 text-sm">
+                {generator.sellingPersonName || (
+                  <span className="text-slate-400 font-normal">—</span>
+                )}
+              </div>
+              {generator.sellingPersonPhone ? (
+                <a
+                  href={`tel:${generator.sellingPersonPhone}`}
+                  className="inline-flex items-center gap-1.5 text-xs text-[#083a60] hover:text-[#0c4a7e] hover:underline font-medium mt-1 tabular-nums"
+                >
+                  <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                  {generator.sellingPersonPhone}
+                </a>
+              ) : (
+                <div className="text-xs text-slate-400 mt-1">No phone recorded</div>
+              )}
             </div>
           </div>
+        </section>
 
-          {/* Notes */}
-          {generator.notes && (
-            <div>
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-                Note
-              </h2>
-              <div className="p-3.5 rounded-xl border border-slate-100 bg-[#f8fafc]/60 text-sm text-slate-700 whitespace-pre-wrap">
-                {generator.notes}
-              </div>
+        {/* Notes */}
+        {generator.notes && (
+          <section aria-labelledby="notes-heading">
+            <h2
+              id="notes-heading"
+              className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 mb-2.5"
+            >
+              Operational Notes
+            </h2>
+            <div className="px-4 py-3.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
+              {generator.notes}
             </div>
-          )}
+          </section>
+        )}
+          </div>
         </div>
+
+        {/* Tab Panel 2: Order History */}
+        <div role="tabpanel" aria-labelledby={historyTabId} hidden={activeTab !== "history"}>
+          <div className="px-6 sm:px-7 py-6">
+            <GeneratorOrderHistoryPanel orders={orders} />
+          </div>
+        </div>
+      </div>
 
         {/* Panel Footer with Actions: Close, Delete, and EDIT */}
         <div className="flex items-center justify-between px-6 sm:px-7 py-4 bg-slate-50/70 border-t border-slate-100 shrink-0">

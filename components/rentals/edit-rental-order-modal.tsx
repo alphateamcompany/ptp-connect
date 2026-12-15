@@ -9,11 +9,6 @@ import {
   Search,
   Plus,
   Check,
-  Hash,
-  Building2,
-  MapPin,
-  Zap,
-  Percent,
 } from "lucide-react";
 import { Customer, Generator, RentalOrder } from "@/lib/db/schema";
 import {
@@ -248,6 +243,24 @@ export function EditRentalOrderModal({
       );
     });
   }, [generatorList, generatorSearch]);
+
+  const liveTotals = useMemo(() => {
+    return calculateRentalTotals(
+      formData.startDate,
+      formData.endDate,
+      formData.dailyRate,
+      formData.transportCharges,
+      formData.rentalType,
+      formData.gstRate
+    );
+  }, [
+    formData.startDate,
+    formData.endDate,
+    formData.dailyRate,
+    formData.transportCharges,
+    formData.rentalType,
+    formData.gstRate,
+  ]);
 
   if (!isOpen || !order) return null;
 
@@ -498,24 +511,6 @@ export function EditRentalOrderModal({
     }
   };
 
-  const liveTotals = useMemo(() => {
-    return calculateRentalTotals(
-      formData.startDate,
-      formData.endDate,
-      formData.dailyRate,
-      formData.transportCharges,
-      formData.rentalType,
-      formData.gstRate
-    );
-  }, [
-    formData.startDate,
-    formData.endDate,
-    formData.dailyRate,
-    formData.transportCharges,
-    formData.rentalType,
-    formData.gstRate,
-  ]);
-
   return (
     <>
       <div
@@ -527,33 +522,36 @@ export function EditRentalOrderModal({
         aria-modal="true"
         aria-labelledby="edit-rental-order-title"
       >
-        <div className="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden my-auto max-h-[92vh] flex flex-col">
+        <div className="relative w-full max-w-3xl bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
           {/* Modal Header */}
-          <div className="flex items-start justify-between px-6 sm:px-8 pt-6 pb-4 border-b border-slate-100 shrink-0">
-            <div>
-              <div className="flex items-center gap-2.5">
+          <div className="flex items-start justify-between gap-4 px-6 sm:px-7 pt-5 pb-4 border-b border-slate-200 shrink-0 bg-white">
+            <div className="min-w-0">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 block mb-1">
+                Rental Agreement Modification
+              </span>
+              <div className="flex items-center gap-2.5 flex-wrap">
                 <h2
                   id="edit-rental-order-title"
-                  className="text-xl font-bold text-slate-900 tracking-tight"
+                  className="text-lg font-bold text-slate-900 tracking-tight"
                 >
                   Edit Rental Order
                 </h2>
-                <span className="font-mono text-xs font-bold text-[#083a60] bg-blue-50/70 border border-blue-100 px-2.5 py-0.5 rounded-lg">
+                <span className="font-mono text-xs font-semibold text-[#083a60] bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md tabular-nums">
                   {order.orderNumber}
                 </span>
               </div>
-              <p className="text-sm text-slate-500 mt-0.5">
-                Update rental agreement terms and schedule
+              <p className="text-xs font-medium text-slate-500 mt-0.5">
+                Update contracting terms, fleet allocation, schedule, and statutory references
               </p>
             </div>
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="rounded-lg p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
               aria-label="Close"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
 
@@ -562,31 +560,36 @@ export function EditRentalOrderModal({
             onSubmit={handleSubmit}
             className="flex flex-col flex-1 min-h-0 overflow-hidden"
           >
-            <div className="flex-1 overflow-y-auto px-6 sm:px-8 py-5 space-y-4">
+            <div className="flex-1 overflow-y-auto px-6 sm:px-7 py-6 space-y-5 bg-slate-50/40">
               {error && (
-                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
                   {error}
                 </div>
               )}
 
-              {/* Order ID & Status */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-sm font-semibold text-slate-900">
-                      Order ID / Number
+              {/* Section 1: Agreement Identification, Status & Billing Entity */}
+              <section
+                aria-labelledby="edit-ro-sec-1"
+                className="bg-white rounded-xl border border-slate-200 overflow-hidden"
+              >
+                <div className="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                  <h3
+                    id="edit-ro-sec-1"
+                    className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500"
+                  >
+                    1. Agreement Identification, Status &amp; Billing Entity
+                  </h3>
+                  <span className="text-[11px] font-mono font-semibold text-slate-700 bg-white px-2 py-0.5 rounded-md border border-slate-200 tabular-nums">
+                    FY {activeFy}
+                  </span>
+                </div>
+
+                <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Order ID / Number */}
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                      Order ID / Number <span className="text-red-500">*</span>
                     </label>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] font-semibold text-[#083a60] bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200/70">
-                        FY {activeFy}
-                      </span>
-                      <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
-                        Unique
-                      </span>
-                    </div>
-                  </div>
-                  <div className="relative">
-                    <Hash className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                     <input
                       type="text"
                       name="orderNumber"
@@ -594,836 +597,909 @@ export function EditRentalOrderModal({
                       onChange={handleChange}
                       placeholder={`e.g. ${getShortFinancialYear(activeFy)}/RO-0001`}
                       required
-                      className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs"
+                      className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all tabular-nums"
                     />
-                  </div>
-                  {formData.orderNumber?.trim() &&
-                    !parseOrderFinancialYear(formData.orderNumber) && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFormData((prev) => ({
-                            ...prev,
-                            orderNumber: formatOrderNumberWithFY(
-                              prev.orderNumber || "",
-                              activeFy
-                            ),
-                          }))
-                        }
-                        className="mt-1.5 text-[11px] font-semibold text-[#083a60] bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-md border border-blue-200/70 transition-colors cursor-pointer"
-                      >
-                        Prefix with FY ({formatOrderNumberWithFY(formData.orderNumber, activeFy)})
-                      </button>
-                    )}
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-slate-900 mb-1.5">
-                    Order Status
-                  </label>
-                  <div className="relative">
-                    <select
-                      name="status"
-                      value={formData.status}
-                      onChange={handleChange}
-                      className="w-full appearance-none px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all cursor-pointer font-medium"
-                    >
-                      <option value="Active">Active</option>
-                      <option value="Completed">Completed</option>
-                    </select>
-                    <ChevronDown className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Billing Company */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-sm font-semibold text-slate-900">
-                    Billing Company <span className="text-rose-500">*</span>
-                  </label>
-                  <span className="text-xs text-slate-400 font-medium">Own Entity</span>
-                </div>
-                <div className="relative">
-                  <Building2 className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                  <select
-                    name="billingCompany"
-                    value={formData.billingCompany || ""}
-                    onChange={handleChange}
-                    required
-                    className="w-full appearance-none pl-9 pr-10 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer font-medium"
-                  >
-                    <option value="">Select Billing Company</option>
-                    {BILLING_COMPANIES.map((comp) => (
-                      <option key={comp} value={comp}>
-                        {comp}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                </div>
-                {order.billingCompany && !normalizeBillingCompany(order.billingCompany) && !formData.billingCompany && (
-                  <p className="text-[11px] text-amber-700 mt-1.5 font-medium">
-                    Saved value &ldquo;{order.billingCompany}&rdquo; is not a valid billing company. Please select {BILLING_COMPANIES.join(", ")}.
-                  </p>
-                )}
-                <div className="flex items-center gap-1.5 mt-2">
-                  {BILLING_COMPANIES.map((comp) => (
-                    <button
-                      key={comp}
-                      type="button"
-                      onClick={() =>
-                        setFormData((prev) => ({ ...prev, billingCompany: comp }))
-                      }
-                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
-                        formData.billingCompany === comp
-                          ? "bg-[#083a60] text-white border-[#083a60] shadow-xs"
-                          : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                      }`}
-                    >
-                      {comp}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Customer Search & Add */}
-              <div
-                className={`relative ${isCustomerOpen ? "z-30" : "z-10"}`}
-                ref={customerRef}
-              >
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-sm font-semibold text-slate-900">
-                    Customer
-                  </label>
-                  {formData.customerId && (
-                    <span className="text-xs font-medium text-emerald-600">
-                      Selected
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1">
-                    <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                    <input
-                      type="text"
-                      value={customerSearch}
-                      onChange={(e) => {
-                        setCustomerSearch(e.target.value);
-                        setIsCustomerOpen(true);
-                        if (formData.customerId) {
-                          const selected = customerList.find(
-                            (c) => c.id === formData.customerId
-                          );
-                          const currentName = selected
-                            ? selected.companyName || selected.customerName
-                            : "";
-                          if (e.target.value !== currentName) {
-                            setFormData((prev) => ({
-                              ...prev,
-                              customerId: null,
-                              customerName: e.target.value,
-                            }));
-                          }
-                        } else {
-                          setFormData((prev) => ({
-                            ...prev,
-                            customerName: e.target.value,
-                          }));
-                        }
-                      }}
-                      onFocus={() => setIsCustomerOpen(true)}
-                      placeholder="Type to search customer (e.g. Acme Infra)..."
-                      className="w-full pl-9 pr-16 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs"
-                      autoComplete="off"
-                    />
-                    <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                      {customerSearch && (
+                    {formData.orderNumber?.trim() &&
+                      !parseOrderFinancialYear(formData.orderNumber) && (
                         <button
                           type="button"
-                          onClick={handleClearCustomer}
-                          className="p-1 text-slate-400 hover:text-slate-600 rounded-md transition-colors cursor-pointer"
-                          title="Clear customer selection"
+                          onClick={() =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              orderNumber: formatOrderNumberWithFY(
+                                prev.orderNumber || "",
+                                activeFy
+                              ),
+                            }))
+                          }
+                          className="mt-1.5 text-[11px] font-semibold text-[#083a60] bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded-md border border-slate-200 transition-colors cursor-pointer"
                         >
-                          <X className="w-3.5 h-3.5" />
+                          Prefix with FY ({formatOrderNumberWithFY(formData.orderNumber, activeFy)})
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => setIsCustomerOpen((prev) => !prev)}
-                        className="p-1 text-slate-400 hover:text-slate-600 rounded-md transition-colors cursor-pointer"
-                        title="Toggle dropdown"
-                      >
-                        <ChevronDown
-                          className={`w-4 h-4 transition-transform duration-200 ${
-                            isCustomerOpen ? "rotate-180" : ""
-                          }`}
-                        />
-                      </button>
-                    </div>
+                  </div>
 
-                    {/* Customer Dropdown */}
-                    {isCustomerOpen && (
-                      <div className="absolute z-50 left-0 right-0 top-full mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl py-1 divide-y divide-slate-100 animate-in fade-in zoom-in-95 duration-100">
-                        {filteredCustomers.length > 0 ? (
-                          filteredCustomers.map((c) => {
-                            const isSelected = formData.customerId === c.id;
-                            const displayName = c.companyName || c.customerName;
-                            return (
-                              <div
-                                key={c.id}
-                                onClick={() => handleSelectCustomer(c)}
-                                className={`px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-slate-50 transition-colors ${
-                                  isSelected
-                                    ? "bg-[#083a60]/5 text-[#083a60]"
-                                    : "text-slate-800"
-                                }`}
-                              >
-                                <div className="min-w-0 pr-2">
-                                  <div className="text-sm font-semibold truncate">
-                                    {displayName}
-                                  </div>
-                                  {(c.contactPerson || c.phone) && (
-                                    <div className="text-xs text-slate-500 truncate mt-0.5">
-                                      {[c.contactPerson, c.phone]
-                                        .filter(Boolean)
-                                        .join(" • ")}
-                                    </div>
-                                  )}
-                                </div>
-                                {isSelected && (
-                                  <Check className="w-4 h-4 text-[#083a60] shrink-0" />
-                                )}
-                              </div>
-                            );
-                          })
-                        ) : (
-                          <div className="px-4 py-4 text-center">
-                            <p className="text-xs text-slate-500">
-                              No customer found matching &ldquo;{customerSearch}&rdquo;
-                            </p>
+                  {/* Order Status */}
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                      Order Status
+                    </label>
+                    <div className="relative">
+                      <select
+                        name="status"
+                        value={formData.status}
+                        onChange={handleChange}
+                        className="w-full appearance-none px-3.5 py-2 pr-9 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all cursor-pointer font-medium"
+                      >
+                        <option value="Active">Active</option>
+                        <option value="Completed">Completed</option>
+                      </select>
+                      <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
+                    </div>
+                  </div>
+
+                  {/* Billing Company */}
+                  <div className="sm:col-span-2">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                        Billing Company <span className="text-red-500">*</span>
+                      </label>
+                      <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
+                        Own Entity
+                      </span>
+                    </div>
+                    <div className="relative">
+                      <select
+                        name="billingCompany"
+                        value={formData.billingCompany || ""}
+                        onChange={handleChange}
+                        required
+                        className="w-full appearance-none px-3.5 py-2 pr-9 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all cursor-pointer font-medium"
+                      >
+                        <option value="">Select Billing Company</option>
+                        {BILLING_COMPANIES.map((comp) => (
+                          <option key={comp} value={comp}>
+                            {comp}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
+                    </div>
+                    {order.billingCompany && !normalizeBillingCompany(order.billingCompany) && !formData.billingCompany && (
+                      <p className="text-[11px] text-amber-800 mt-1.5 font-medium">
+                        Saved value &ldquo;{order.billingCompany}&rdquo; is not a valid billing company. Please select {BILLING_COMPANIES.join(", ")}.
+                      </p>
+                    )}
+                    <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                      {BILLING_COMPANIES.map((comp) => (
+                        <button
+                          key={comp}
+                          type="button"
+                          onClick={() =>
+                            setFormData((prev) => ({ ...prev, billingCompany: comp }))
+                          }
+                          className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer border ${
+                            formData.billingCompany === comp
+                              ? "bg-[#083a60] text-white border-[#083a60]"
+                              : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                          }`}
+                        >
+                          {comp}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* Section 2: Contracting Party & Fleet Asset Allocation */}
+              <section
+                aria-labelledby="edit-ro-sec-2"
+                className="bg-white rounded-xl border border-slate-200"
+              >
+                <div className="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200 rounded-t-xl">
+                  <h3
+                    id="edit-ro-sec-2"
+                    className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500"
+                  >
+                    2. Contracting Party &amp; Fleet Asset Allocation
+                  </h3>
+                </div>
+
+                <div className="p-4 sm:p-5 space-y-4">
+                  {/* Customer Search & Add */}
+                  <div
+                    className={`relative ${isCustomerOpen ? "z-30" : "z-10"}`}
+                    ref={customerRef}
+                  >
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                        Customer
+                      </label>
+                      {formData.customerId && (
+                        <span className="text-[11px] font-mono font-medium text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
+                          Linked #{formData.customerId}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="relative flex-1">
+                        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
+                        <input
+                          type="text"
+                          value={customerSearch}
+                          onChange={(e) => {
+                            setCustomerSearch(e.target.value);
+                            setIsCustomerOpen(true);
+                            if (formData.customerId) {
+                              const selected = customerList.find(
+                                (c) => c.id === formData.customerId
+                              );
+                              const currentName = selected
+                                ? selected.companyName || selected.customerName
+                                : "";
+                              if (e.target.value !== currentName) {
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  customerId: null,
+                                  customerName: e.target.value,
+                                }));
+                              }
+                            } else {
+                              setFormData((prev) => ({
+                                ...prev,
+                                customerName: e.target.value,
+                              }));
+                            }
+                          }}
+                          onFocus={() => setIsCustomerOpen(true)}
+                          placeholder="Search customer directory (e.g. Acme Infra)..."
+                          className="w-full pl-9 pr-16 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all"
+                          autoComplete="off"
+                        />
+                        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                          {customerSearch && (
                             <button
                               type="button"
-                              onClick={() => {
-                                setIsCustomerOpen(false);
-                                setIsAddCustomerOpen(true);
-                              }}
-                              className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#083a60]/10 hover:bg-[#083a60]/15 text-[#083a60] text-xs font-semibold transition-colors cursor-pointer"
+                              onClick={handleClearCustomer}
+                              className="p-1 text-slate-400 hover:text-slate-700 rounded transition-colors cursor-pointer"
+                              title="Clear customer selection"
+                              aria-label="Clear customer selection"
                             >
-                              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                              Add new customer
+                              <X className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setIsCustomerOpen((prev) => !prev)}
+                            className="p-1 text-slate-400 hover:text-slate-700 rounded transition-colors cursor-pointer"
+                            title="Toggle dropdown"
+                            aria-label="Toggle customer dropdown"
+                          >
+                            <ChevronDown
+                              className={`w-4 h-4 transition-transform duration-200 ${
+                                isCustomerOpen ? "rotate-180" : ""
+                              }`}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </div>
 
-                  {/* Add Customer Button */}
-                  <button
-                    type="button"
-                    onClick={() => setIsAddCustomerOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-sm transition-all shrink-0 cursor-pointer shadow-2xs hover:border-slate-300 active:scale-95"
-                    title="Add new customer"
-                  >
-                    <Plus className="w-4 h-4 text-[#083a60] stroke-[2.5]" />
-                    <span>Add</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Generator Search & Add */}
-              <div
-                className={`relative ${isGeneratorOpen ? "z-20" : "z-5"}`}
-                ref={generatorRef}
-              >
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-sm font-semibold text-slate-900">
-                    Generator
-                  </label>
-                  {formData.generatorId && (
-                    <span className="text-xs font-medium text-emerald-600">
-                      Selected
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1">
-                    <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                    <input
-                      type="text"
-                      value={generatorSearch}
-                      onChange={(e) => {
-                        setGeneratorSearch(e.target.value);
-                        setIsGeneratorOpen(true);
-                        if (formData.generatorId) {
-                          const selected = generatorList.find(
-                            (g) => g.id === formData.generatorId
-                          );
-                          const currentName = selected
-                            ? `${selected.name} (${selected.model})`
-                            : "";
-                          if (e.target.value !== currentName) {
-                            setFormData((prev) => ({
-                              ...prev,
-                              generatorId: null,
-                              generatorName: e.target.value,
-                            }));
-                          }
-                        } else {
-                          setFormData((prev) => ({
-                            ...prev,
-                            generatorName: e.target.value,
-                          }));
-                        }
-                      }}
-                      onFocus={() => setIsGeneratorOpen(true)}
-                      placeholder="Type to search generator (e.g. Cummins 250 kVA)..."
-                      className="w-full pl-9 pr-16 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs"
-                      autoComplete="off"
-                    />
-                    <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                      {generatorSearch && (
-                        <button
-                          type="button"
-                          onClick={handleClearGenerator}
-                          className="p-1 text-slate-400 hover:text-slate-600 rounded-md transition-colors cursor-pointer"
-                          title="Clear generator selection"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setIsGeneratorOpen((prev) => !prev)}
-                        className="p-1 text-slate-400 hover:text-slate-600 rounded-md transition-colors cursor-pointer"
-                        title="Toggle dropdown"
-                      >
-                        <ChevronDown
-                          className={`w-4 h-4 transition-transform duration-200 ${
-                            isGeneratorOpen ? "rotate-180" : ""
-                          }`}
-                        />
-                      </button>
-                    </div>
-
-                    {/* Generator Dropdown */}
-                    {isGeneratorOpen && (
-                      <div className="absolute z-50 left-0 right-0 top-full mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl py-1 divide-y divide-slate-100 animate-in fade-in zoom-in-95 duration-100">
-                        {filteredGenerators.length > 0 ? (
-                          filteredGenerators.map((g) => {
-                            const isSelected = formData.generatorId === g.id;
-                            const isAvailable =
-                              g.status?.toLowerCase() === "available";
-                            return (
-                              <div
-                                key={g.id}
-                                onClick={() => handleSelectGenerator(g)}
-                                className={`px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-slate-50 transition-colors ${
-                                  isSelected
-                                    ? "bg-[#083a60]/5 text-[#083a60]"
-                                    : "text-slate-800"
-                                }`}
-                              >
-                                <div className="min-w-0 pr-2">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-sm font-semibold truncate">
-                                      {g.name}
-                                    </span>
-                                    <span className="text-xs text-slate-500 font-mono">
-                                      ({g.model})
-                                    </span>
-                                  </div>
-                                  <div className="flex items-center gap-2 mt-1 text-xs">
-                                    <span className="font-medium text-slate-600">
-                                      {g.capacityKva} kVA
-                                    </span>
-                                    <span className="text-slate-300">•</span>
-                                    <span
-                                      className={`px-1.5 py-0.2 shrink-0 rounded font-medium text-[11px] ${
-                                        isAvailable
-                                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
-                                          : "bg-amber-50 text-amber-700 border border-amber-200/60"
-                                      }`}
-                                    >
-                                      {g.status}
-                                    </span>
-                                    {g.dailyRate && (
-                                      <>
-                                        <span className="text-slate-300">•</span>
-                                        <span className="text-slate-500">
-                                          ₹{Number(getRateForType(g.dailyRate, formData.rentalType)).toLocaleString("en-IN")}/
-                                          {formData.rentalType === "Monthly" ? "mo" : formData.rentalType === "Weekly" ? "wk" : "day"}
-                                        </span>
-                                      </>
+                        {/* Customer Dropdown */}
+                        {isCustomerOpen && (
+                          <div className="absolute z-50 left-0 right-0 top-full mt-1 max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg py-1 divide-y divide-slate-100">
+                            {filteredCustomers.length > 0 ? (
+                              filteredCustomers.map((c) => {
+                                const isSelected = formData.customerId === c.id;
+                                const displayName = c.companyName || c.customerName;
+                                return (
+                                  <div
+                                    key={c.id}
+                                    onClick={() => handleSelectCustomer(c)}
+                                    className={`px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-slate-50 transition-colors ${
+                                      isSelected
+                                        ? "bg-[#083a60]/5 text-[#083a60]"
+                                        : "text-slate-800"
+                                    }`}
+                                  >
+                                    <div className="min-w-0 pr-2">
+                                      <div className="text-sm font-semibold truncate">
+                                        {displayName}
+                                      </div>
+                                      {(c.contactPerson || c.phone) && (
+                                        <div className="text-xs text-slate-500 truncate mt-0.5 tabular-nums">
+                                          {[c.contactPerson, c.phone]
+                                            .filter(Boolean)
+                                            .join(" · ")}
+                                        </div>
+                                      )}
+                                    </div>
+                                    {isSelected && (
+                                      <Check className="w-4 h-4 text-[#083a60] shrink-0" aria-hidden="true" />
                                     )}
                                   </div>
-                                </div>
-                                {isSelected && (
-                                  <Check className="w-4 h-4 text-[#083a60] shrink-0" />
-                                )}
+                                );
+                              })
+                            ) : (
+                              <div className="px-4 py-4 text-center">
+                                <p className="text-xs text-slate-500">
+                                  No customer found matching &ldquo;{customerSearch}&rdquo;
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsCustomerOpen(false);
+                                    setIsAddCustomerOpen(true);
+                                  }}
+                                  className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-[#083a60] text-xs font-semibold transition-colors cursor-pointer"
+                                >
+                                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                                  Add new customer
+                                </button>
                               </div>
-                            );
-                          })
-                        ) : (
-                          <div className="px-4 py-4 text-center">
-                            <p className="text-xs text-slate-500">
-                              No generator found matching &ldquo;{generatorSearch}&rdquo;
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setIsGeneratorOpen(false);
-                                handleOpenAddGeneratorModal();
-                              }}
-                              className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#083a60]/10 hover:bg-[#083a60]/15 text-[#083a60] text-xs font-semibold transition-colors cursor-pointer"
-                            >
-                              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                              Add new generator
-                            </button>
+                            )}
                           </div>
                         )}
                       </div>
-                    )}
-                  </div>
 
-                  {/* Add Generator Button */}
-                  <button
-                    type="button"
-                    onClick={handleOpenAddGeneratorModal}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-sm transition-all shrink-0 cursor-pointer shadow-2xs hover:border-slate-300 active:scale-95"
-                    title="Add new generator"
-                  >
-                    <Plus className="w-4 h-4 text-[#083a60] stroke-[2.5]" />
-                    <span>Add</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Generator Capacity kVA */}
-              <div>
-                <label className="block text-sm font-semibold text-slate-900 mb-1.5">
-                  Generator Capacity (kVA)
-                </label>
-                <div className="relative">
-                  <Zap className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-500 pointer-events-none" />
-                  <input
-                    type="text"
-                    name="generatorKva"
-                    value={formData.generatorKva || ""}
-                    onChange={handleChange}
-                    placeholder="e.g. 62.5 or 250"
-                    className="w-full pl-9 pr-14 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs"
-                  />
-                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">
-                    kVA
-                  </span>
-                </div>
-              </div>
-
-              {/* Site / Location */}
-              <div>
-                <label className="block text-sm font-semibold text-slate-900 mb-1.5">
-                  Site / Location
-                </label>
-                <div className="relative">
-                  <MapPin className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                  <input
-                    type="text"
-                    name="siteLocation"
-                    value={formData.siteLocation || ""}
-                    onChange={handleChange}
-                    placeholder="e.g. Nelson Manickam Road"
-                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs"
-                  />
-                </div>
-              </div>
-
-              {/* Start Date & End Date */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-900 mb-1.5">
-                    Start Date
-                  </label>
-                  <div
-                    className="relative cursor-pointer"
-                    onClick={() => {
-                      try {
-                        startDateRef.current?.showPicker();
-                      } catch {
-                        startDateRef.current?.focus();
-                      }
-                    }}
-                  >
-                    <input
-                      ref={startDateRef}
-                      type="date"
-                      name="startDate"
-                      value={formData.startDate}
-                      onChange={handleChange}
-                      placeholder="YYYY-MM-DD"
-                      required
-                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
-                    />
-                    <Calendar className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-slate-900 mb-1.5">
-                    End Date
-                  </label>
-                  <div
-                    className="relative cursor-pointer"
-                    onClick={() => {
-                      try {
-                        endDateRef.current?.showPicker();
-                      } catch {
-                        endDateRef.current?.focus();
-                      }
-                    }}
-                  >
-                    <input
-                      ref={endDateRef}
-                      type="date"
-                      name="endDate"
-                      value={formData.endDate}
-                      onChange={handleChange}
-                      placeholder="YYYY-MM-DD"
-                      required
-                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
-                    />
-                    <Calendar className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Start & Close Hours */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-900 mb-1.5">
-                    Start Hours <span className="text-xs font-normal text-slate-500">(hrs)</span>
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    name="startHours"
-                    value={formData.startHours ?? ""}
-                    onChange={handleChange}
-                    placeholder="e.g. 1250"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all placeholder:text-slate-400"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-slate-900 mb-1.5">
-                    Close Hours <span className="text-xs font-normal text-slate-500">(hrs)</span>
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    name="closeHours"
-                    value={formData.closeHours ?? ""}
-                    onChange={handleChange}
-                    placeholder="e.g. 1450"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all placeholder:text-slate-400"
-                  />
-                </div>
-              </div>
-
-              {/* Rental Type & Rate */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-900 mb-1.5">
-                    Rental Type
-                  </label>
-                  <div className="relative">
-                    <select
-                      name="rentalType"
-                      value={formData.rentalType}
-                      onChange={handleChange}
-                      className="w-full appearance-none px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all cursor-pointer"
-                    >
-                      <option value="Monthly">Monthly</option>
-                      <option value="Weekly">Weekly</option>
-                      <option value="Daily">Daily</option>
-                    </select>
-                    <ChevronDown className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-slate-900 mb-1.5">
-                    {formData.rentalType === "Monthly"
-                      ? "Monthly Rate"
-                      : formData.rentalType === "Weekly"
-                      ? "Weekly Rate"
-                      : "Daily Rate"}{" "}
-                    (₹)
-                  </label>
-                  <input
-                    type="number"
-                    name="dailyRate"
-                    value={formData.dailyRate}
-                    onChange={handleChange}
-                    placeholder={
-                      formData.rentalType === "Monthly"
-                        ? "e.g. 135000"
-                        : formData.rentalType === "Weekly"
-                        ? "e.g. 31500"
-                        : "e.g. 4500"
-                    }
-                    min="0"
-                    step="any"
-                    required
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-                  />
-                </div>
-              </div>
-
-              {/* Transport Charges & Advance Payment */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-900 mb-1.5">
-                    Transport Charges (₹)
-                  </label>
-                  <input
-                    type="number"
-                    name="transportCharges"
-                    value={formData.transportCharges}
-                    onChange={handleChange}
-                    placeholder="e.g. 5000"
-                    min="0"
-                    step="any"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-slate-900 mb-1.5">
-                    Advance Payment (₹)
-                  </label>
-                  <input
-                    type="number"
-                    name="securityDeposit"
-                    value={formData.securityDeposit}
-                    onChange={handleChange}
-                    placeholder="e.g. 25000"
-                    min="0"
-                    step="any"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-                  />
-                </div>
-              </div>
-
-              {/* DC Number & E-Way Bill */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-900 mb-1.5">
-                    DC (Delivery Challan) Number
-                  </label>
-                  <input
-                    type="text"
-                    name="dcNumber"
-                    value={formData.dcNumber || ""}
-                    onChange={handleChange}
-                    placeholder="e.g. DC-1042"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-slate-900 mb-1.5">
-                    E-Way Bill
-                  </label>
-                  <input
-                    type="text"
-                    name="ewayBill"
-                    value={formData.ewayBill || ""}
-                    onChange={handleChange}
-                    placeholder="e.g. 121456789012"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-                  />
-                </div>
-              </div>
-
-              {/* GST Percentage */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-sm font-semibold text-slate-900">
-                    GST Percentage (%)
-                  </label>
-                  <span className="text-xs text-slate-500 font-medium">Applied to rental charge</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1">
-                    <Percent className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                    <input
-                      type="number"
-                      name="gstRate"
-                      value={formData.gstRate ?? "18"}
-                      onChange={handleChange}
-                      placeholder="18"
-                      min="0"
-                      max="100"
-                      step="any"
-                      className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs"
-                    />
-                  </div>
-                  <div className="flex items-center gap-1">
-                    {["0", "5", "12", "18", "28"].map((pct) => (
+                      {/* Add Customer Button */}
                       <button
-                        key={pct}
                         type="button"
-                        onClick={() => setFormData((prev) => ({ ...prev, gstRate: pct }))}
-                        className={`px-2.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-                          String(formData.gstRate) === pct
-                            ? "bg-[#083a60] text-white border-[#083a60] shadow-xs"
-                            : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                        }`}
+                        onClick={() => setIsAddCustomerOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs transition-colors shrink-0 cursor-pointer"
+                        title="Add new customer"
                       >
-                        {pct}%
+                        <Plus className="w-3.5 h-3.5 text-[#083a60]" aria-hidden="true" />
+                        <span>New Customer</span>
                       </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Diesel Included & Operator Included Switch Boxes */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 items-start">
-                {/* Diesel Included */}
-                <div className="space-y-2">
-                  <label
-                    htmlFor="editDieselIncluded"
-                    className="flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200 bg-white cursor-pointer select-none hover:bg-slate-50/50 transition-colors"
-                  >
-                    <span className="text-sm font-semibold text-slate-800">
-                      Diesel Included
-                    </span>
-                    <div className="relative inline-flex items-center">
-                      <input
-                        type="checkbox"
-                        id="editDieselIncluded"
-                        name="dieselIncluded"
-                        checked={Boolean(formData.dieselIncluded)}
-                        onChange={handleChange}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#083a60]"></div>
                     </div>
-                  </label>
+                  </div>
 
-                  {/* Value input when Diesel Included is enabled */}
-                  {Boolean(formData.dieselIncluded) && (
-                    <div className="animate-in fade-in slide-in-from-top-1 duration-200 bg-amber-50/50 border border-amber-200/70 rounded-xl p-3">
-                      <label className="block text-xs font-semibold text-slate-900 mb-1.5">
-                        Value
+                  {/* Generator Search & Add */}
+                  <div
+                    className={`relative ${isGeneratorOpen ? "z-20" : "z-5"}`}
+                    ref={generatorRef}
+                  >
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                        Generator Asset
+                      </label>
+                      {formData.generatorId && (
+                        <span className="text-[11px] font-mono font-medium text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
+                          Linked #{formData.generatorId}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="relative flex-1">
+                        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
+                        <input
+                          type="text"
+                          value={generatorSearch}
+                          onChange={(e) => {
+                            setGeneratorSearch(e.target.value);
+                            setIsGeneratorOpen(true);
+                            if (formData.generatorId) {
+                              const selected = generatorList.find(
+                                (g) => g.id === formData.generatorId
+                              );
+                              const currentName = selected
+                                ? `${selected.name} (${selected.model})`
+                                : "";
+                              if (e.target.value !== currentName) {
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  generatorId: null,
+                                  generatorName: e.target.value,
+                                }));
+                              }
+                            } else {
+                              setFormData((prev) => ({
+                                ...prev,
+                                generatorName: e.target.value,
+                              }));
+                            }
+                          }}
+                          onFocus={() => setIsGeneratorOpen(true)}
+                          placeholder="Search fleet register (e.g. Cummins 250 kVA)..."
+                          className="w-full pl-9 pr-16 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all"
+                          autoComplete="off"
+                        />
+                        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                          {generatorSearch && (
+                            <button
+                              type="button"
+                              onClick={handleClearGenerator}
+                              className="p-1 text-slate-400 hover:text-slate-700 rounded transition-colors cursor-pointer"
+                              title="Clear generator selection"
+                              aria-label="Clear generator selection"
+                            >
+                              <X className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setIsGeneratorOpen((prev) => !prev)}
+                            className="p-1 text-slate-400 hover:text-slate-700 rounded transition-colors cursor-pointer"
+                            title="Toggle dropdown"
+                            aria-label="Toggle generator dropdown"
+                          >
+                            <ChevronDown
+                              className={`w-4 h-4 transition-transform duration-200 ${
+                                isGeneratorOpen ? "rotate-180" : ""
+                              }`}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </div>
+
+                        {/* Generator Dropdown */}
+                        {isGeneratorOpen && (
+                          <div className="absolute z-50 left-0 right-0 top-full mt-1 max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg py-1 divide-y divide-slate-100">
+                            {filteredGenerators.length > 0 ? (
+                              filteredGenerators.map((g) => {
+                                const isSelected = formData.generatorId === g.id;
+                                const isAvailable =
+                                  g.status?.toLowerCase() === "available";
+                                return (
+                                  <div
+                                    key={g.id}
+                                    onClick={() => handleSelectGenerator(g)}
+                                    className={`px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-slate-50 transition-colors ${
+                                      isSelected
+                                        ? "bg-[#083a60]/5 text-[#083a60]"
+                                        : "text-slate-800"
+                                    }`}
+                                  >
+                                    <div className="min-w-0 pr-2">
+                                      <div className="flex items-center gap-2">
+                                        <span className="text-sm font-semibold truncate">
+                                          {g.name}
+                                        </span>
+                                        <span className="text-xs text-slate-500 font-mono">
+                                          ({g.model})
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center gap-2 mt-1 text-xs tabular-nums">
+                                        <span className="font-medium text-slate-700">
+                                          {g.capacityKva} kVA
+                                        </span>
+                                        <span className="text-slate-300">·</span>
+                                        <span
+                                          className={`px-1.5 py-0.2 shrink-0 rounded font-medium text-[11px] border ${
+                                            isAvailable
+                                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                              : "bg-slate-100 text-slate-700 border-slate-200"
+                                          }`}
+                                        >
+                                          {g.status}
+                                        </span>
+                                        {g.dailyRate && (
+                                          <>
+                                            <span className="text-slate-300">·</span>
+                                            <span className="text-slate-500">
+                                              ₹{Number(getRateForType(g.dailyRate, formData.rentalType)).toLocaleString("en-IN")}/
+                                              {formData.rentalType === "Monthly" ? "mo" : formData.rentalType === "Weekly" ? "wk" : "day"}
+                                            </span>
+                                          </>
+                                        )}
+                                      </div>
+                                    </div>
+                                    {isSelected && (
+                                      <Check className="w-4 h-4 text-[#083a60] shrink-0" aria-hidden="true" />
+                                    )}
+                                  </div>
+                                );
+                              })
+                            ) : (
+                              <div className="px-4 py-4 text-center">
+                                <p className="text-xs text-slate-500">
+                                  No generator found matching &ldquo;{generatorSearch}&rdquo;
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsGeneratorOpen(false);
+                                    handleOpenAddGeneratorModal();
+                                  }}
+                                  className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-[#083a60] text-xs font-semibold transition-colors cursor-pointer"
+                                >
+                                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                                  Add new generator
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Add Generator Button */}
+                      <button
+                        type="button"
+                        onClick={handleOpenAddGeneratorModal}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs transition-colors shrink-0 cursor-pointer"
+                        title="Add new generator"
+                      >
+                        <Plus className="w-3.5 h-3.5 text-[#083a60]" aria-hidden="true" />
+                        <span>New Asset</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Capacity & Site Location */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Generator Capacity (kVA)
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="text"
+                          name="generatorKva"
+                          value={formData.generatorKva || ""}
+                          onChange={handleChange}
+                          placeholder="e.g. 62.5 or 250"
+                          className="w-full px-3.5 py-2 pr-12 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all tabular-nums"
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 pointer-events-none">
+                          kVA
+                        </span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Site / Delivery Location
                       </label>
                       <input
                         type="text"
-                        name="dieselValue"
-                        value={formData.dieselValue || ""}
+                        name="siteLocation"
+                        value={formData.siteLocation || ""}
                         onChange={handleChange}
-                        placeholder="e.g. 200rs diesel or 20L diesel"
-                        className="w-full px-3.5 py-2 rounded-lg border border-amber-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all placeholder:text-slate-400"
+                        placeholder="e.g. Nelson Manickam Road"
+                        className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all"
                       />
                     </div>
-                  )}
+                  </div>
+                </div>
+              </section>
+
+              {/* Section 3: Schedule, Meter Baseline & Statutory References */}
+              <section
+                aria-labelledby="edit-ro-sec-3"
+                className="bg-white rounded-xl border border-slate-200 overflow-hidden"
+              >
+                <div className="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200">
+                  <h3
+                    id="edit-ro-sec-3"
+                    className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500"
+                  >
+                    3. Schedule, Meter Baseline &amp; Statutory References
+                  </h3>
                 </div>
 
-                {/* Operator Included */}
-                <label
-                  htmlFor="editOperatorIncluded"
-                  className="flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200 bg-white cursor-pointer select-none hover:bg-slate-50/50 transition-colors"
-                >
-                  <span className="text-sm font-semibold text-slate-800">
-                    Operator Included
-                  </span>
-                  <div className="relative inline-flex items-center">
-                    <input
-                      type="checkbox"
-                      id="editOperatorIncluded"
-                      name="operatorIncluded"
-                      checked={Boolean(formData.operatorIncluded)}
-                      onChange={handleChange}
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#083a60]"></div>
-                  </div>
-                </label>
-              </div>
+                <div className="p-4 sm:p-5 space-y-4">
+                  {/* Start Date & End Date */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Start Date <span className="text-red-500">*</span>
+                      </label>
+                      <div
+                        className="relative cursor-pointer"
+                        onClick={() => {
+                          try {
+                            startDateRef.current?.showPicker();
+                          } catch {
+                            startDateRef.current?.focus();
+                          }
+                        }}
+                      >
+                        <input
+                          ref={startDateRef}
+                          type="date"
+                          name="startDate"
+                          value={formData.startDate}
+                          onChange={handleChange}
+                          placeholder="YYYY-MM-DD"
+                          required
+                          className="w-full px-3.5 py-2 pr-10 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                        />
+                        <Calendar className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
+                      </div>
+                    </div>
 
-              {/* Note */}
-              <div>
-                <label className="block text-sm font-semibold text-slate-900 mb-1.5">
-                  Note
-                </label>
-                <textarea
-                  name="notes"
-                  rows={2}
-                  value={formData.notes || ""}
-                  onChange={handleChange}
-                  placeholder="Add any internal notes, remarks, or special instructions..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all resize-y placeholder:text-slate-400"
-                />
-              </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        End Date <span className="text-red-500">*</span>
+                      </label>
+                      <div
+                        className="relative cursor-pointer"
+                        onClick={() => {
+                          try {
+                            endDateRef.current?.showPicker();
+                          } catch {
+                            endDateRef.current?.focus();
+                          }
+                        }}
+                      >
+                        <input
+                          ref={endDateRef}
+                          type="date"
+                          name="endDate"
+                          value={formData.endDate}
+                          onChange={handleChange}
+                          placeholder="YYYY-MM-DD"
+                          required
+                          className="w-full px-3.5 py-2 pr-10 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                        />
+                        <Calendar className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Start & Close Hours */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Start Hours <span className="text-[11px] font-normal normal-case text-slate-500">(hrs)</span>
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        name="startHours"
+                        value={formData.startHours ?? ""}
+                        onChange={handleChange}
+                        placeholder="e.g. 1250"
+                        className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all placeholder:font-sans placeholder:text-slate-400"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Close Hours <span className="text-[11px] font-normal normal-case text-slate-500">(hrs)</span>
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        name="closeHours"
+                        value={formData.closeHours ?? ""}
+                        onChange={handleChange}
+                        placeholder="e.g. 1450"
+                        className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all placeholder:font-sans placeholder:text-slate-400"
+                      />
+                    </div>
+                  </div>
+
+                  {/* DC Number & E-Way Bill */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        DC (Delivery Challan) Number
+                      </label>
+                      <input
+                        type="text"
+                        name="dcNumber"
+                        value={formData.dcNumber || ""}
+                        onChange={handleChange}
+                        placeholder="e.g. DC-1042"
+                        className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all placeholder:font-sans"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        E-Way Bill
+                      </label>
+                      <input
+                        type="text"
+                        name="ewayBill"
+                        value={formData.ewayBill || ""}
+                        onChange={handleChange}
+                        placeholder="e.g. 121456789012"
+                        className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all placeholder:font-sans"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* Section 4: Commercial Terms, Inclusions & Notes */}
+              <section
+                aria-labelledby="edit-ro-sec-4"
+                className="bg-white rounded-xl border border-slate-200 overflow-hidden"
+              >
+                <div className="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200">
+                  <h3
+                    id="edit-ro-sec-4"
+                    className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500"
+                  >
+                    4. Commercial Terms, Inclusions &amp; Notes
+                  </h3>
+                </div>
+
+                <div className="p-4 sm:p-5 space-y-4">
+                  {/* Rental Type & Rate */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Rental Type
+                      </label>
+                      <div className="relative">
+                        <select
+                          name="rentalType"
+                          value={formData.rentalType}
+                          onChange={handleChange}
+                          className="w-full appearance-none px-3.5 py-2 pr-9 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all cursor-pointer"
+                        >
+                          <option value="Monthly">Monthly</option>
+                          <option value="Weekly">Weekly</option>
+                          <option value="Daily">Daily</option>
+                        </select>
+                        <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        {formData.rentalType === "Monthly"
+                          ? "Monthly Rate"
+                          : formData.rentalType === "Weekly"
+                          ? "Weekly Rate"
+                          : "Daily Rate"}{" "}
+                        (₹) <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        name="dailyRate"
+                        value={formData.dailyRate}
+                        onChange={handleChange}
+                        placeholder={
+                          formData.rentalType === "Monthly"
+                            ? "e.g. 135000"
+                            : formData.rentalType === "Weekly"
+                            ? "e.g. 31500"
+                            : "e.g. 4500"
+                        }
+                        min="0"
+                        step="any"
+                        required
+                        className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all placeholder:font-normal"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Transport Charges & Advance Payment */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Transport Charges (₹)
+                      </label>
+                      <input
+                        type="number"
+                        name="transportCharges"
+                        value={formData.transportCharges}
+                        onChange={handleChange}
+                        placeholder="e.g. 5000"
+                        min="0"
+                        step="any"
+                        className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Advance Payment (₹)
+                      </label>
+                      <input
+                        type="number"
+                        name="securityDeposit"
+                        value={formData.securityDeposit}
+                        onChange={handleChange}
+                        placeholder="e.g. 25000"
+                        min="0"
+                        step="any"
+                        className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {/* GST Percentage */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                        GST Percentage (%)
+                      </label>
+                      <span className="text-[11px] text-slate-500 font-medium">
+                        Applied to rental charge
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="relative flex-1 min-w-[140px]">
+                        <input
+                          type="number"
+                          name="gstRate"
+                          value={formData.gstRate ?? "18"}
+                          onChange={handleChange}
+                          placeholder="18"
+                          min="0"
+                          max="100"
+                          step="any"
+                          className="w-full px-3.5 py-2 pr-8 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all"
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 pointer-events-none">
+                          %
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {["0", "5", "12", "18", "28"].map((pct) => (
+                          <button
+                            key={pct}
+                            type="button"
+                            onClick={() => setFormData((prev) => ({ ...prev, gstRate: pct }))}
+                            className={`px-2.5 py-2 rounded-lg text-xs font-semibold tabular-nums transition-colors cursor-pointer border ${
+                              String(formData.gstRate) === pct
+                                ? "bg-[#083a60] text-white border-[#083a60]"
+                                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                            }`}
+                          >
+                            {pct}%
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Diesel Included & Operator Included Switch Boxes */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 items-start">
+                    {/* Diesel Included */}
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="editDieselIncluded"
+                        className="flex items-center justify-between px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white cursor-pointer select-none hover:bg-slate-50/70 transition-colors"
+                      >
+                        <span className="text-sm font-semibold text-slate-800">
+                          Diesel Included
+                        </span>
+                        <div className="relative inline-flex items-center">
+                          <input
+                            type="checkbox"
+                            id="editDieselIncluded"
+                            name="dieselIncluded"
+                            checked={Boolean(formData.dieselIncluded)}
+                            onChange={handleChange}
+                            className="sr-only peer"
+                          />
+                          <div className="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#083a60]"></div>
+                        </div>
+                      </label>
+
+                      {/* Value input when Diesel Included is enabled */}
+                      {Boolean(formData.dieselIncluded) && (
+                        <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+                          <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                            Diesel Allowance / Value
+                          </label>
+                          <input
+                            type="text"
+                            name="dieselValue"
+                            value={formData.dieselValue || ""}
+                            onChange={handleChange}
+                            placeholder="e.g. 200rs diesel or 20L diesel"
+                            className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all placeholder:text-slate-400"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Operator Included */}
+                    <label
+                      htmlFor="editOperatorIncluded"
+                      className="flex items-center justify-between px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white cursor-pointer select-none hover:bg-slate-50/70 transition-colors"
+                    >
+                      <span className="text-sm font-semibold text-slate-800">
+                        Operator Included
+                      </span>
+                      <div className="relative inline-flex items-center">
+                        <input
+                          type="checkbox"
+                          id="editOperatorIncluded"
+                          name="operatorIncluded"
+                          checked={Boolean(formData.operatorIncluded)}
+                          onChange={handleChange}
+                          className="sr-only peer"
+                        />
+                        <div className="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#083a60]"></div>
+                      </div>
+                    </label>
+                  </div>
+
+                  {/* Note */}
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                      Agreement Notes
+                    </label>
+                    <textarea
+                      name="notes"
+                      rows={2}
+                      value={formData.notes || ""}
+                      onChange={handleChange}
+                      placeholder="Add internal remarks, site instructions, or billing terms..."
+                      className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all resize-y placeholder:text-slate-400"
+                    />
+                  </div>
+                </div>
+              </section>
 
               {/* Live Calculation Preview */}
               {formData.dailyRate && Number(formData.dailyRate) > 0 && formData.startDate && formData.endDate && (
-                <div className="rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50/50 to-slate-50 p-4 space-y-2 text-xs">
-                  <div className="font-bold text-slate-700 uppercase tracking-wider text-[10px] mb-1">
-                    Pricing Breakdown Preview
+                <section
+                  aria-labelledby="edit-ro-preview-heading"
+                  className="bg-white rounded-xl border border-slate-200 overflow-hidden"
+                >
+                  <div className="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200">
+                    <h3
+                      id="edit-ro-preview-heading"
+                      className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500"
+                    >
+                      Pricing &amp; Tax Calculation Preview
+                    </h3>
                   </div>
-                  <div className="flex items-center justify-between text-slate-600 font-medium">
-                    <span>Duration: {liveTotals.durationText}</span>
-                    <span className="font-semibold text-slate-900">
-                      ₹{liveTotals.rentalCharge.toLocaleString("en-IN")}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-slate-600 font-medium">
-                    <span>GST ({liveTotals.gstRate}%)</span>
-                    <span className="font-semibold text-slate-900">
-                      ₹{liveTotals.gstAmount.toLocaleString("en-IN")}
-                    </span>
-                  </div>
-                  {Number(liveTotals.transportCharges) > 0 && (
+
+                  <div className="px-4 sm:px-5 py-3.5 space-y-2 text-xs">
                     <div className="flex items-center justify-between text-slate-600 font-medium">
-                      <span>Transport Charges</span>
-                      <span className="font-semibold text-slate-900">
-                        ₹{Number(liveTotals.transportCharges).toLocaleString("en-IN")}
+                      <span>Duration: {liveTotals.durationText}</span>
+                      <span className="font-semibold text-slate-900 tabular-nums">
+                        ₹{liveTotals.rentalCharge.toLocaleString("en-IN")}
                       </span>
                     </div>
-                  )}
-                  <div className="border-t border-slate-200/80 pt-2 flex items-center justify-between text-sm">
-                    <span className="font-bold text-slate-900">Total Amount</span>
-                    <span className="font-extrabold text-[#083a60] text-base">
-                      ₹{liveTotals.totalAmount.toLocaleString("en-IN")}
-                    </span>
+                    <div className="flex items-center justify-between text-slate-600 font-medium">
+                      <span>GST ({liveTotals.gstRate}%)</span>
+                      <span className="font-semibold text-slate-900 tabular-nums">
+                        ₹{liveTotals.gstAmount.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                    {Number(liveTotals.transportCharges) > 0 && (
+                      <div className="flex items-center justify-between text-slate-600 font-medium">
+                        <span>Transport Charges</span>
+                        <span className="font-semibold text-slate-900 tabular-nums">
+                          ₹{Number(liveTotals.transportCharges).toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                    )}
+                    <div className="border-t border-slate-200 pt-2.5 flex items-center justify-between">
+                      <span className="font-bold text-slate-900 text-xs uppercase tracking-wider">
+                        Total Amount
+                      </span>
+                      <span className="font-bold text-[#083a60] text-lg tabular-nums">
+                        ₹{liveTotals.totalAmount.toLocaleString("en-IN")}
+                      </span>
+                    </div>
                   </div>
-                </div>
+                </section>
               )}
             </div>
 
             {/* Modal Footer */}
-            <div className="flex items-center justify-end gap-3 px-6 sm:px-8 py-4 border-t border-slate-100 bg-white shrink-0">
+            <div className="flex items-center justify-end gap-3 px-6 sm:px-7 py-4 border-t border-slate-200 bg-slate-50 shrink-0">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={loading}
-                className="px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="px-6 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-xs transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                className="px-5 py-2 rounded-lg bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                     <span>Saving...</span>
                   </>
                 ) : (

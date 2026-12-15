@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Trash2, Loader2, Pencil, MapPin, Zap } from "lucide-react";
+import { Trash2, Loader2, Pencil } from "lucide-react";
 import { RentalOrder } from "@/lib/db/schema";
 
 interface RentalOrderCardProps {
@@ -95,10 +95,10 @@ export function RentalOrderCard({
             )}
           </div>
           <span
-            className={`px-3 py-0.5 rounded-full text-xs font-semibold tracking-tight border ${
+            className={`px-2.5 py-0.5 rounded-md text-xs font-semibold tracking-tight border ${
               isCompleted
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200/70"
-                : "bg-sky-50 text-sky-700 border-sky-200/70"
+                ? "bg-slate-100 text-slate-700 border-slate-200"
+                : "bg-blue-50 text-blue-700 border-blue-200"
             }`}
           >
             {isCompleted ? "Completed" : "Active"}
@@ -119,17 +119,16 @@ export function RentalOrderCard({
             {order.generatorName}
           </p>
           {order.generatorKva && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80 shrink-0">
-              <Zap className="w-3 h-3 text-amber-600" />
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-800 border border-slate-200 shrink-0 tabular-nums">
               {order.generatorKva} kVA
             </span>
           )}
         </div>
 
         {order.siteLocation && (
-          <div className="flex items-center gap-1.5 text-xs text-slate-600 mb-4 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">
-            <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="truncate">{order.siteLocation}</span>
+          <div className="text-xs text-slate-700 mb-4 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 truncate">
+            <span className="text-slate-500 mr-1">Site:</span>
+            <span className="font-medium">{order.siteLocation}</span>
           </div>
         )}
 
@@ -175,12 +174,12 @@ export function RentalOrderCard({
         {(order.dieselIncluded || order.operatorIncluded) && (
           <div className="flex flex-wrap items-center gap-2 mb-4">
             {order.dieselIncluded && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400 text-slate-950">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-800 border border-slate-200">
                 Diesel Incl.{order.dieselValue ? ` (${order.dieselValue})` : ""}
               </span>
             )}
             {order.operatorIncluded && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400 text-slate-950">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-800 border border-slate-200">
                 Operator Incl.
               </span>
             )}

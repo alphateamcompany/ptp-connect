@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Loader2, Plus, Trash2 } from "lucide-react";
+import { X, Loader2, Plus, Trash2, ChevronDown } from "lucide-react";
 import { CreateCustomerInput } from "@/app/customers/actions";
 import { AdditionalPerson } from "@/lib/db/schema";
 
@@ -153,355 +153,403 @@ export function AddCustomerModal({
       aria-modal="true"
       aria-labelledby="add-customer-modal-title"
     >
-      <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden my-auto max-h-[92vh] flex flex-col">
+      <div className="relative w-full max-w-3xl bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 sm:px-8 pt-6 pb-4 border-b border-slate-100 shrink-0">
-          <h2
-            id="add-customer-modal-title"
-            className="text-xl font-bold text-slate-900 tracking-tight"
-          >
-            Add Customer
-          </h2>
+        <div className="flex items-start justify-between gap-4 px-6 sm:px-7 pt-5 pb-4 border-b border-slate-200 shrink-0 bg-white">
+          <div className="min-w-0">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 block mb-1">
+              Customer Account Onboarding
+            </span>
+            <h2
+              id="add-customer-modal-title"
+              className="text-lg font-bold text-slate-900 tracking-tight"
+            >
+              Add Customer
+            </h2>
+            <p className="text-xs font-medium text-slate-500 mt-0.5">
+              Register entity details, tax identification, authorized contacts, and site addresses
+            </p>
+          </div>
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="rounded-lg p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
             aria-label="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Form Body */}
         <form
           onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto px-6 sm:px-8 py-5 space-y-4"
+          className="flex flex-col flex-1 min-h-0 overflow-hidden"
         >
-          {error && (
-            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
-              {error}
-            </div>
-          )}
+          <div className="flex-1 overflow-y-auto px-6 sm:px-7 py-6 space-y-5 bg-slate-50/40">
+            {error && (
+              <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                {error}
+              </div>
+            )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-            {/* Row 1: Customer Name & Company Name */}
-            <div>
-              <label className="block text-sm font-medium text-slate-900 mb-1.5">
-                Customer Name
-              </label>
-              <input
-                type="text"
-                name="customerName"
-                value={formData.customerName}
-                onChange={handleChange}
-                placeholder="e.g. Rahul Sharma"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-900 mb-1.5">
-                Company Name
-              </label>
-              <input
-                type="text"
-                name="companyName"
-                value={formData.companyName}
-                onChange={handleChange}
-                placeholder="e.g. Acme Infra Projects Pvt Ltd"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-              />
-            </div>
-
-            {/* Row 2: Contact Person & Primary Person Role */}
-            <div>
-              <label className="block text-sm font-medium text-slate-900 mb-1.5">
-                Contact Person
-              </label>
-              <input
-                type="text"
-                name="contactPerson"
-                value={formData.contactPerson || ""}
-                onChange={handleChange}
-                placeholder="e.g. Rajesh Kumar"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-900 mb-1.5">
-                Primary Person Role
-              </label>
-              <input
-                type="text"
-                name="primaryPersonRole"
-                value={formData.primaryPersonRole || ""}
-                onChange={handleChange}
-                placeholder="e.g. Site Engineer, Manager, Director"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-              />
-            </div>
-
-            {/* Row 3: Primary Phone & GST Number */}
-            <div>
-              <label className="block text-sm font-medium text-slate-900 mb-1.5">
-                Contact Phone Number
-              </label>
-              <input
-                type="tel"
-                name="phone"
-                value={formData.phone || ""}
-                onChange={handleChange}
-                placeholder="e.g. +91 98765 43210"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-900 mb-1.5">
-                GST Number
-              </label>
-              <input
-                type="text"
-                name="gstNumber"
-                value={formData.gstNumber || ""}
-                onChange={handleChange}
-                placeholder="e.g. 27ABCDE1234F1Z5"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all uppercase"
-              />
-            </div>
-
-            {/* Row 4: Multi-email input */}
-            <div className="sm:col-span-2">
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-sm font-medium text-slate-900">
-                  Email Address{emails.length > 1 ? "es" : ""}
-                </label>
-                <button
-                  type="button"
-                  onClick={handleAddEmail}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#083a60] hover:text-[#0c4a7e] bg-blue-50/70 hover:bg-blue-100/70 px-2.5 py-1 rounded-lg border border-blue-200 transition-colors cursor-pointer"
+            {/* Section 1: Account Identity, Tax & Commercial Terms */}
+            <section
+              aria-labelledby="add-cust-sec-1"
+              className="bg-white rounded-xl border border-slate-200 overflow-hidden"
+            >
+              <div className="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200">
+                <h3
+                  id="add-cust-sec-1"
+                  className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500"
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add another email</span>
-                </button>
+                  1. Account Identity, Tax &amp; Commercial Terms
+                </h3>
               </div>
-              <div className="space-y-2">
-                {emails.map((em, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <input
-                      type="email"
-                      value={em}
-                      onChange={(e) => handleEmailChange(idx, e.target.value)}
-                      placeholder={
-                        idx === 0
-                          ? "e.g. contact@acmeinfra.com (Primary Email)"
-                          : `Secondary Email ${idx + 1}`
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-                    />
-                    {emails.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveEmail(idx)}
-                        className="p-2.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer shrink-0"
-                        title="Remove email"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
 
-            {/* Row 5: Payment Terms */}
-            <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-slate-900 mb-1.5">
-                Payment Terms
-              </label>
-              <div className="relative">
-                <select
-                  name="paymentTerms"
-                  value={formData.paymentTerms || "Cash"}
-                  onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all cursor-pointer"
-                >
-                  <option value="Cash">Cash</option>
-                  <option value="Gpay">Gpay</option>
-                  <option value="Cheque">Cheque</option>
-                  <option value="Online transfer">Online transfer</option>
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-500">
-                  <svg className="w-4 h-4 fill-current" viewBox="0 0 20 20">
-                    <path
-                      d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                      clipRule="evenodd"
-                      fillRule="evenodd"
-                    />
-                  </svg>
-                </div>
-              </div>
-            </div>
-
-            {/* Additional Persons Section */}
-            <div className="sm:col-span-2 pt-2 border-t border-slate-100">
-              <div className="flex items-center justify-between mb-3">
+              <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Additional Persons
-                  </h4>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Add other contact persons with their name, role, and number
-                  </p>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Customer Name
+                  </label>
+                  <input
+                    type="text"
+                    name="customerName"
+                    value={formData.customerName}
+                    onChange={handleChange}
+                    placeholder="e.g. Rahul Sharma"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all"
+                  />
                 </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Company Name
+                  </label>
+                  <input
+                    type="text"
+                    name="companyName"
+                    value={formData.companyName}
+                    onChange={handleChange}
+                    placeholder="e.g. Acme Infra Projects Pvt Ltd"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    GST Number
+                  </label>
+                  <input
+                    type="text"
+                    name="gstNumber"
+                    value={formData.gstNumber || ""}
+                    onChange={handleChange}
+                    placeholder="e.g. 27ABCDE1234F1Z5"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm font-mono uppercase tabular-nums focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all placeholder:font-sans placeholder:normal-case"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Payment Terms
+                  </label>
+                  <div className="relative">
+                    <select
+                      name="paymentTerms"
+                      value={formData.paymentTerms || "Cash"}
+                      onChange={handleChange}
+                      className="w-full px-3.5 py-2 pr-9 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all cursor-pointer"
+                    >
+                      <option value="Cash">Cash</option>
+                      <option value="Gpay">Gpay</option>
+                      <option value="Cheque">Cheque</option>
+                      <option value="Online transfer">Online transfer</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Section 2: Primary Contact & Communication Channels */}
+            <section
+              aria-labelledby="add-cust-sec-2"
+              className="bg-white rounded-xl border border-slate-200 overflow-hidden"
+            >
+              <div className="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200">
+                <h3
+                  id="add-cust-sec-2"
+                  className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500"
+                >
+                  2. Primary Contact &amp; Communication Channels
+                </h3>
+              </div>
+
+              <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Contact Person
+                  </label>
+                  <input
+                    type="text"
+                    name="contactPerson"
+                    value={formData.contactPerson || ""}
+                    onChange={handleChange}
+                    placeholder="e.g. Rajesh Kumar"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Primary Person Role
+                  </label>
+                  <input
+                    type="text"
+                    name="primaryPersonRole"
+                    value={formData.primaryPersonRole || ""}
+                    onChange={handleChange}
+                    placeholder="e.g. Site Engineer, Manager, Director"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Contact Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    name="phone"
+                    value={formData.phone || ""}
+                    onChange={handleChange}
+                    placeholder="e.g. +91 98765 43210"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                      Email Address{emails.length > 1 ? "es" : ""}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleAddEmail}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#083a60] hover:text-[#0c4a7e] bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-md border border-slate-200 transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Add another email</span>
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {emails.map((em, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="email"
+                          value={em}
+                          onChange={(e) => handleEmailChange(idx, e.target.value)}
+                          placeholder={
+                            idx === 0
+                              ? "e.g. contact@acmeinfra.com (Primary Email)"
+                              : `Secondary Email ${idx + 1}`
+                          }
+                          className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all"
+                        />
+                        {emails.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveEmail(idx)}
+                            className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer shrink-0"
+                            title="Remove email"
+                            aria-label="Remove email"
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Section 3: Additional Authorized Contacts */}
+            <section
+              aria-labelledby="add-cust-sec-3"
+              className="bg-white rounded-xl border border-slate-200 overflow-hidden"
+            >
+              <div className="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+                <h3
+                  id="add-cust-sec-3"
+                  className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500"
+                >
+                  3. Additional Authorized Contacts
+                </h3>
                 <button
                   type="button"
                   onClick={handleAddPerson}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#083a60] hover:text-[#0c4a7e] bg-blue-50/70 hover:bg-blue-100/70 px-3 py-1.5 rounded-lg border border-blue-200 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#083a60] hover:text-[#0c4a7e] bg-white hover:bg-slate-100 px-2.5 py-1 rounded-md border border-slate-300 transition-colors cursor-pointer shrink-0"
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add another person</span>
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Add person</span>
                 </button>
               </div>
 
-              {additionalPersons.length === 0 ? (
-                <div className="p-3.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-center text-xs text-slate-500">
-                  No additional persons added. Click &quot;Add another person&quot; above to add more contacts.
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {additionalPersons.map((person, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3.5 bg-slate-50/70 rounded-xl border border-slate-200/80 space-y-2.5"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-slate-700">
-                          Person #{idx + 2}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemovePerson(idx)}
-                          className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                          title="Remove person"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+              <div className="p-4 sm:p-5">
+                {additionalPersons.length === 0 ? (
+                  <div className="p-4 rounded-lg border border-slate-200 bg-slate-50/70 text-center text-xs text-slate-500">
+                    No additional contacts added. Use &ldquo;Add person&rdquo; above to attach site supervisors or billing contacts.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {additionalPersons.map((person, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3.5 bg-slate-50/70 rounded-lg border border-slate-200 space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                            Contact #{idx + 2}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemovePerson(idx)}
+                            className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
+                            title="Remove person"
+                            aria-label={`Remove contact ${idx + 2}`}
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div>
+                            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                              Name
+                            </label>
+                            <input
+                              type="text"
+                              value={person.name}
+                              onChange={(e) => handlePersonChange(idx, "name", e.target.value)}
+                              placeholder="e.g. Amit Sharma"
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                              Role
+                            </label>
+                            <input
+                              type="text"
+                              value={person.role || ""}
+                              onChange={(e) => handlePersonChange(idx, "role", e.target.value)}
+                              placeholder="e.g. Site Supervisor"
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                              Phone Number
+                            </label>
+                            <input
+                              type="tel"
+                              value={person.phone || ""}
+                              onChange={(e) => handlePersonChange(idx, "phone", e.target.value)}
+                              placeholder="e.g. +91 98765 43211"
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all"
+                            />
+                          </div>
+                        </div>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700 mb-1">
-                            Name
-                          </label>
-                          <input
-                            type="text"
-                            value={person.name}
-                            onChange={(e) => handlePersonChange(idx, "name", e.target.value)}
-                            placeholder="e.g. Amit Sharma"
-                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700 mb-1">
-                            Role
-                          </label>
-                          <input
-                            type="text"
-                            value={person.role || ""}
-                            onChange={(e) => handlePersonChange(idx, "role", e.target.value)}
-                            placeholder="e.g. Site Supervisor"
-                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700 mb-1">
-                            Number
-                          </label>
-                          <input
-                            type="tel"
-                            value={person.phone || ""}
-                            onChange={(e) => handlePersonChange(idx, "phone", e.target.value)}
-                            placeholder="e.g. +91 98765 43211"
-                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* Section 4: Registered & Site Addresses & Notes */}
+            <section
+              aria-labelledby="add-cust-sec-4"
+              className="bg-white rounded-xl border border-slate-200 overflow-hidden"
+            >
+              <div className="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200">
+                <h3
+                  id="add-cust-sec-4"
+                  className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500"
+                >
+                  4. Registered &amp; Site Addresses &amp; Notes
+                </h3>
+              </div>
+
+              <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Billing Address
+                  </label>
+                  <textarea
+                    name="billingAddress"
+                    rows={3}
+                    value={formData.billingAddress || ""}
+                    onChange={handleChange}
+                    placeholder="e.g. Plot No. 42, Industrial Area, Phase II, Mumbai 400001"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all resize-y"
+                  />
                 </div>
-              )}
-            </div>
 
-            {/* Row 5: Billing Address (full width) */}
-            <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-slate-900 mb-1.5">
-                Billing Address
-              </label>
-              <textarea
-                name="billingAddress"
-                rows={2}
-                value={formData.billingAddress || ""}
-                onChange={handleChange}
-                placeholder="e.g. Plot No. 42, Industrial Area, Phase II, Mumbai 400001"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all resize-y"
-              />
-            </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Site Address
+                  </label>
+                  <textarea
+                    name="siteAddress"
+                    rows={3}
+                    value={formData.siteAddress || ""}
+                    onChange={handleChange}
+                    placeholder="e.g. Metro Line Construction Site, Pillar 104, Mumbai"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all resize-y"
+                  />
+                </div>
 
-            {/* Row 6: Site Address (full width) */}
-            <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-slate-900 mb-1.5">
-                Site Address
-              </label>
-              <textarea
-                name="siteAddress"
-                rows={2}
-                value={formData.siteAddress || ""}
-                onChange={handleChange}
-                placeholder="e.g. Metro Line Construction Site, Pillar 104, Mumbai"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all resize-y"
-              />
-            </div>
-
-            {/* Note input field */}
-            <div className="sm:col-span-2 pt-2 border-t border-slate-100">
-              <label className="block text-sm font-medium text-slate-900 mb-1.5">
-                Note
-              </label>
-              <textarea
-                name="notes"
-                rows={3}
-                value={formData.notes || ""}
-                onChange={handleChange}
-                placeholder="Add any internal notes, remarks, or special instructions..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all resize-y"
-              />
-            </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Account Notes
+                  </label>
+                  <textarea
+                    name="notes"
+                    rows={2}
+                    value={formData.notes || ""}
+                    onChange={handleChange}
+                    placeholder="Add internal remarks, credit notes, or special instructions..."
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]/20 focus:border-[#083a60] transition-all resize-y"
+                  />
+                </div>
+              </div>
+            </section>
           </div>
 
           {/* Modal Footer */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 shrink-0">
+          <div className="flex items-center justify-end gap-3 px-6 sm:px-7 py-4 border-t border-slate-200 bg-slate-50 shrink-0">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+              className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-sm transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="px-5 py-2 rounded-lg bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {loading ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Saving...
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <span>Saving...</span>
                 </>
               ) : (
-                "Add Customer"
+                <span>Add Customer</span>
               )}
             </button>
           </div>

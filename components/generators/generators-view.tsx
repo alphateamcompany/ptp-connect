@@ -7,7 +7,7 @@ import {
   ChevronDown,
   CheckCircle2,
 } from "lucide-react";
-import { Generator } from "@/lib/db/schema";
+import { Generator, RentalOrder } from "@/lib/db/schema";
 import { GeneratorTable } from "./generator-table";
 import { GeneratorDetailsModal } from "./generator-details-modal";
 import { EditGeneratorModal } from "./edit-generator-modal";
@@ -22,9 +22,13 @@ import {
 
 interface GeneratorsViewProps {
   initialGenerators: Generator[];
+  orderHistoryByGeneratorId?: Record<number, RentalOrder[]>;
 }
 
-export function GeneratorsView({ initialGenerators }: GeneratorsViewProps) {
+export function GeneratorsView({
+  initialGenerators,
+  orderHistoryByGeneratorId = {},
+}: GeneratorsViewProps) {
   const [generators, setGenerators] = useState<Generator[]>(initialGenerators);
   const [prevInitialGenerators, setPrevInitialGenerators] = useState(initialGenerators);
   if (prevInitialGenerators !== initialGenerators) {
@@ -37,6 +41,7 @@ export function GeneratorsView({ initialGenerators }: GeneratorsViewProps) {
   // Modals state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
+  const [detailsInitialTab, setDetailsInitialTab] = useState<"details" | "history">("details");
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedGenerator, setSelectedGenerator] = useState<Generator | null>(null);
 
@@ -110,6 +115,13 @@ export function GeneratorsView({ initialGenerators }: GeneratorsViewProps) {
 
   const handleRowClick = (gen: Generator) => {
     setSelectedGenerator(gen);
+    setDetailsInitialTab("details");
+    setIsDetailsModalOpen(true);
+  };
+
+  const handleViewOrderHistory = (gen: Generator) => {
+    setSelectedGenerator(gen);
+    setDetailsInitialTab("history");
     setIsDetailsModalOpen(true);
   };
 
@@ -274,15 +286,19 @@ export function GeneratorsView({ initialGenerators }: GeneratorsViewProps) {
       {/* Main View: Table View */}
       <GeneratorTable
         generators={filteredGenerators}
+        orderHistoryByGeneratorId={orderHistoryByGeneratorId}
         onEdit={handleOpenEdit}
         onDelete={handleDeleteGenerator}
         onOpenAddModal={handleOpenAddModal}
         onRowClick={handleRowClick}
+        onViewOrderHistory={handleViewOrderHistory}
       />
 
-      {/* Details Modal with Edit Button */}
+      {/* Details Modal with Edit Button & Order History Tab */}
       <GeneratorDetailsModal
         generator={selectedGenerator}
+        orders={selectedGenerator ? orderHistoryByGeneratorId[selectedGenerator.id] ?? [] : []}
+        initialTab={detailsInitialTab}
         isOpen={isDetailsModalOpen}
         onClose={() => setIsDetailsModalOpen(false)}
         onEdit={handleOpenEditFromDetails}
