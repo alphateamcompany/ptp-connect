@@ -5,15 +5,8 @@ import {
   Eye,
   Pencil,
   Trash2,
-  Calendar,
-  MapPin,
-  Gauge,
-  Truck,
-  RotateCcw,
   ArrowUpDown,
   ChevronDown,
-  User,
-  Hash,
 } from "lucide-react";
 import { ReturnRecord } from "@/lib/db/schema";
 
@@ -71,15 +64,20 @@ export function ReturnTable({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
-      <div className="overflow-x-auto">
+    <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Transport and return records"
+        className="overflow-x-auto focus:outline-none"
+      >
         <table className="w-full text-left border-collapse text-sm">
           <thead>
-            <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-bold text-slate-500 uppercase tracking-wider select-none">
+            <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-semibold text-slate-500 uppercase tracking-wider select-none">
               {/* Order & Equipment */}
               <th
                 onClick={() => handleHeaderSort("order")}
-                className="py-3.5 px-4 font-bold whitespace-nowrap cursor-pointer hover:text-slate-900 group"
+                className="py-3 px-4 font-semibold whitespace-nowrap cursor-pointer hover:text-slate-900 group"
               >
                 <div className="inline-flex items-center gap-1.5">
                   <span>Rental Order &amp; Generator</span>
@@ -98,7 +96,7 @@ export function ReturnTable({
               {/* Customer & Site */}
               <th
                 onClick={() => handleHeaderSort("customer")}
-                className="py-3.5 px-4 font-bold whitespace-nowrap cursor-pointer hover:text-slate-900 group"
+                className="py-3 px-4 font-semibold whitespace-nowrap cursor-pointer hover:text-slate-900 group"
               >
                 <div className="inline-flex items-center gap-1.5">
                   <span>Customer &amp; Site</span>
@@ -113,43 +111,37 @@ export function ReturnTable({
               {/* Dispatch (Start) */}
               <th
                 onClick={() => handleHeaderSort("startDate")}
-                className="py-3.5 px-4 font-bold whitespace-nowrap cursor-pointer hover:text-slate-900 group"
+                className="py-3 px-4 font-semibold whitespace-nowrap cursor-pointer hover:text-slate-900 group"
               >
-                <div className="inline-flex items-center gap-1.5">
-                  <Truck className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Dispatch (Start)</span>
-                </div>
+                <span>Dispatch (Start)</span>
               </th>
 
               {/* Return (Closing) */}
               <th
                 onClick={() => handleHeaderSort("closeDate")}
-                className="py-3.5 px-4 font-bold whitespace-nowrap cursor-pointer hover:text-slate-900 group"
+                className="py-3 px-4 font-semibold whitespace-nowrap cursor-pointer hover:text-slate-900 group"
               >
-                <div className="inline-flex items-center gap-1.5">
-                  <RotateCcw className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Return (Closing)</span>
-                </div>
+                <span>Return (Closing)</span>
               </th>
 
               {/* Running Hours */}
-              <th className="py-3.5 px-4 font-bold whitespace-nowrap">
+              <th className="py-3 px-4 font-semibold whitespace-nowrap">
                 Run Hours
               </th>
 
               {/* Status */}
-              <th className="py-3.5 px-4 font-bold whitespace-nowrap">
+              <th className="py-3 px-4 font-semibold whitespace-nowrap">
                 Status
               </th>
 
               {/* Actions */}
-              <th className="py-3.5 px-4 font-bold whitespace-nowrap text-right">
+              <th className="py-3 px-4 font-semibold whitespace-nowrap text-right">
                 Actions
               </th>
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-200">
             {returns.map((item) => {
               const runHours =
                 item.closingHours && item.startingHours !== undefined && item.startingHours !== null
@@ -170,16 +162,14 @@ export function ReturnTable({
                 >
                   {/* Order & Generator */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-blue-50 text-[#083a60] border border-blue-100">
-                        {item.orderNumber}
-                      </span>
-                    </div>
-                    <div className="font-semibold text-slate-800 text-sm mt-1">
+                    <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-[#083a60] border border-slate-200 tabular-nums">
+                      {item.orderNumber}
+                    </span>
+                    <div className="font-semibold text-slate-900 text-sm mt-1">
                       {item.generatorCode}
                     </div>
                     {item.generatorCapacity && (
-                      <div className="text-xs text-slate-500 font-normal">
+                      <div className="text-xs text-slate-500 font-normal tabular-nums">
                         {item.generatorCapacity}
                       </div>
                     )}
@@ -194,36 +184,28 @@ export function ReturnTable({
                       {item.customerName}
                     </div>
                     <div
-                      className="flex items-center gap-1.5 text-xs text-slate-500 max-w-[180px] truncate mt-0.5"
+                      className="text-xs text-slate-500 max-w-[180px] truncate mt-0.5"
                       title={item.siteLocation}
                     >
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="truncate">{item.siteLocation || "—"}</span>
+                      {item.siteLocation || "—"}
                     </div>
                   </td>
 
-                  {/* Dispatch (Start): Start Date, Starting Hours, Driver Name, Vehicle Number */}
+                  {/* Dispatch (Start) */}
                   <td className="py-3.5 px-4">
-                    <div className="space-y-1 text-xs">
-                      <div className="flex items-center gap-1.5 text-slate-800 font-medium">
-                        <Calendar className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                        <span>{formatDate(item.startDate)}</span>
+                    <div className="space-y-0.5 text-xs tabular-nums">
+                      <div className="text-slate-900 font-medium">
+                        {formatDate(item.startDate)}
                       </div>
-                      <div className="flex items-center gap-1.5 text-slate-600 font-mono">
-                        <Gauge className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>{(item.startingHours ?? 0).toLocaleString()} hrs</span>
+                      <div className="text-slate-600 font-mono">
+                        {(item.startingHours ?? 0).toLocaleString()} hrs
                       </div>
                       {(item.driverName || item.vehicleNumber) && (
                         <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
-                          {item.driverName && (
-                            <span className="flex items-center gap-1" title="Dispatch Driver">
-                              <User className="w-3 h-3 text-slate-400" />
-                              {item.driverName}
-                            </span>
-                          )}
-                          {item.driverName && item.vehicleNumber && <span>•</span>}
+                          {item.driverName && <span>{item.driverName}</span>}
+                          {item.driverName && item.vehicleNumber && <span>·</span>}
                           {item.vehicleNumber && (
-                            <span className="font-mono text-slate-700 font-semibold" title="Dispatch Vehicle">
+                            <span className="font-mono text-slate-700 font-semibold">
                               {item.vehicleNumber}
                             </span>
                           )}
@@ -232,29 +214,22 @@ export function ReturnTable({
                     </div>
                   </td>
 
-                  {/* Return (Closing): Closing Date, Closing Hours, Driver Name, Vehicle Number */}
+                  {/* Return (Closing) */}
                   <td className="py-3.5 px-4">
                     {isReturned ? (
-                      <div className="space-y-1 text-xs">
-                        <div className="flex items-center gap-1.5 text-slate-800 font-medium">
-                          <Calendar className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          <span>{formatDate(item.closingDate || item.returnDate)}</span>
+                      <div className="space-y-0.5 text-xs tabular-nums">
+                        <div className="text-slate-900 font-medium">
+                          {formatDate(item.closingDate || item.returnDate)}
                         </div>
-                        <div className="flex items-center gap-1.5 text-emerald-800 font-mono font-semibold">
-                          <Gauge className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          <span>{(item.closingHours || 0).toLocaleString()} hrs</span>
+                        <div className="text-slate-800 font-mono font-semibold">
+                          {(item.closingHours || 0).toLocaleString()} hrs
                         </div>
                         {(item.returnDriverName || item.returnVehicleNumber) && (
                           <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
-                            {item.returnDriverName && (
-                              <span className="flex items-center gap-1" title="Return Driver">
-                                <User className="w-3 h-3 text-slate-400" />
-                                {item.returnDriverName}
-                              </span>
-                            )}
-                            {item.returnDriverName && item.returnVehicleNumber && <span>•</span>}
+                            {item.returnDriverName && <span>{item.returnDriverName}</span>}
+                            {item.returnDriverName && item.returnVehicleNumber && <span>·</span>}
                             {item.returnVehicleNumber && (
-                              <span className="font-mono text-slate-700 font-semibold" title="Return Vehicle">
+                              <span className="font-mono text-slate-700 font-semibold">
                                 {item.returnVehicleNumber}
                               </span>
                             )}
@@ -262,18 +237,18 @@ export function ReturnTable({
                         )}
                       </div>
                     ) : (
-                      <span className="text-xs text-amber-600 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-lg font-medium inline-block">
+                      <span className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md font-semibold inline-block">
                         Pending Return
                       </span>
                     )}
                   </td>
 
                   {/* Run Hours */}
-                  <td className="py-3.5 px-4 whitespace-nowrap">
+                  <td className="py-3.5 px-4 whitespace-nowrap tabular-nums">
                     {isReturned && runHours > 0 ? (
-                      <div className="inline-flex items-center gap-1 text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg">
-                        <span>{runHours.toLocaleString()} hrs</span>
-                      </div>
+                      <span className="inline-flex items-center text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md font-mono">
+                        {runHours.toLocaleString()} hrs
+                      </span>
                     ) : (
                       <span className="text-xs text-slate-400">—</span>
                     )}
@@ -282,13 +257,11 @@ export function ReturnTable({
                   {/* Status */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
                     {isReturned ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-                        <RotateCcw className="w-3 h-3" />
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         Returned
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/80">
-                        <Truck className="w-3 h-3" />
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                         In Transit
                       </span>
                     )}
@@ -300,37 +273,34 @@ export function ReturnTable({
                       className="flex items-center justify-end gap-1.5"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {/* View Details */}
                       <button
                         type="button"
                         onClick={() => onViewDetails(item)}
                         title="View Transport Details"
-                        className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
                         aria-label={`View transport ${item.orderNumber}`}
                       >
-                        <Eye className="w-4 h-4" />
+                        <Eye className="w-4 h-4" aria-hidden="true" />
                       </button>
 
-                      {/* Edit */}
                       <button
                         type="button"
                         onClick={() => onEditClick(item)}
                         title="Edit Transport Record"
-                        className="p-1.5 text-slate-400 hover:text-[#083a60] hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 text-slate-400 hover:text-[#083a60] hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
                         aria-label={`Edit transport ${item.orderNumber}`}
                       >
-                        <Pencil className="w-4 h-4" />
+                        <Pencil className="w-4 h-4" aria-hidden="true" />
                       </button>
 
-                      {/* Delete */}
                       <button
                         type="button"
                         onClick={() => onDeleteClick(item)}
                         title="Delete Record"
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
                         aria-label={`Delete transport ${item.orderNumber}`}
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
                   </td>
@@ -342,15 +312,15 @@ export function ReturnTable({
       </div>
 
       {/* Table Footer */}
-      <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 text-xs font-medium text-slate-500 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 text-xs font-medium text-slate-500 flex flex-wrap items-center justify-between gap-3 tabular-nums">
         <div className="flex items-center gap-3">
           <span>
-            Showing <strong className="text-slate-700">{returns.length}</strong> of{" "}
-            <strong className="text-slate-700">{totalCount}</strong> transport records
+            Showing <strong className="text-slate-800">{returns.length}</strong> of{" "}
+            <strong className="text-slate-800">{totalCount}</strong> transport records
           </span>
         </div>
         <span className="text-[11px] text-slate-400 hidden sm:inline">
-          PTP Connect • Generator Transport Logistics
+          PTP Connect · Generator Transport Logistics
         </span>
       </div>
     </div>

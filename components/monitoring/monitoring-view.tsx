@@ -3,10 +3,6 @@
 import React, { useState } from "react";
 import {
   Plus,
-  Clock,
-  Fuel,
-  AlertTriangle,
-  FileText,
   Trash2,
   CheckCircle2,
 } from "lucide-react";
@@ -130,121 +126,106 @@ export function MonitoringView({
       {/* Page Header */}
       <div className="flex items-start sm:items-center justify-between gap-4">
         <div>
+          <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 block mb-1">
+            Field Operations Telemetry
+          </span>
           <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900">
             Site Monitoring
           </h1>
-          <p className="text-sm font-medium text-slate-500 mt-1">
-            Daily logs from field operators
+          <p className="text-sm font-normal text-slate-500 mt-1">
+            Daily runtime, fuel replenishment, and breakdown logs from field operators
           </p>
         </div>
 
         {/* "+ Add Log" button */}
         <button
+          type="button"
           onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-xs transition-colors shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-2xs transition-colors shrink-0 cursor-pointer"
         >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
+          <Plus className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
           <span>Add Log</span>
         </button>
       </div>
 
-      {/* 4 Stat Cards Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
-        {/* Total Runtime */}
-        <div className="relative overflow-hidden bg-white border border-slate-200/80 shadow-xs rounded-2xl p-5 border-l-4 border-l-[#0284c7]">
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                TOTAL RUNTIME
-              </span>
-              <span className="text-3xl font-bold text-slate-900 mt-1">
-                {totalRuntime}h
-              </span>
-              <span className="text-xs text-slate-500 mt-0.5">
-                Across sites
-              </span>
-            </div>
-            <div className="w-11 h-11 rounded-xl bg-[#083a60] text-white flex items-center justify-center shadow-xs shrink-0">
-              <Clock className="w-5 h-5" />
-            </div>
+      {/* 4 KPI Summary Strip */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+          {/* Total Runtime */}
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Total Runtime
+            </span>
+            <span className="text-2xl lg:text-3xl font-bold text-slate-900 mt-1.5 tabular-nums">
+              {totalRuntime} hrs
+            </span>
+            <span className="text-xs text-slate-500 mt-1">
+              Cumulative hours across sites
+            </span>
           </div>
-        </div>
 
-        {/* Diesel Filled */}
-        <div className="relative overflow-hidden bg-white border border-slate-200/80 shadow-xs rounded-2xl p-5 border-l-4 border-l-amber-400">
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                DIESEL FILLED
-              </span>
-              <span className="text-3xl font-bold text-slate-900 mt-1">
-                {totalDieselFilled}L
-              </span>
-              <span className="text-xs text-slate-500 mt-0.5">
-                Cumulative
-              </span>
-            </div>
-            <div className="w-11 h-11 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shadow-xs shrink-0">
-              <Fuel className="w-5 h-5 stroke-[2.25]" />
-            </div>
+          {/* Diesel Filled */}
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Diesel Filled
+            </span>
+            <span className="text-2xl lg:text-3xl font-bold text-slate-900 mt-1.5 tabular-nums">
+              {totalDieselFilled} L
+            </span>
+            <span className="text-xs text-slate-500 mt-1">
+              Cumulative fuel replenished
+            </span>
           </div>
-        </div>
 
-        {/* Breakdowns */}
-        <div className="relative overflow-hidden bg-white border border-slate-200/80 shadow-xs rounded-2xl p-5 border-l-4 border-l-red-500">
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                BREAKDOWNS
-              </span>
-              <span className="text-3xl font-bold text-slate-900 mt-1">
-                {breakdownsCount}
-              </span>
-              <span className="text-xs text-slate-500 mt-0.5">
-                Reported
-              </span>
-            </div>
-            <div className="w-11 h-11 rounded-xl bg-red-600 text-white flex items-center justify-center shadow-xs shrink-0">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
+          {/* Breakdowns */}
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Breakdowns
+            </span>
+            <span
+              className={`text-2xl lg:text-3xl font-bold mt-1.5 tabular-nums ${
+                breakdownsCount > 0 ? "text-rose-700" : "text-slate-900"
+              }`}
+            >
+              {breakdownsCount}
+            </span>
+            <span className="text-xs text-slate-500 mt-1">
+              Reported incident logs
+            </span>
           </div>
-        </div>
 
-        {/* Total Logs */}
-        <div className="relative overflow-hidden bg-white border border-slate-200/80 shadow-xs rounded-2xl p-5 border-l-4 border-l-[#083a60]">
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                TOTAL LOGS
-              </span>
-              <span className="text-3xl font-bold text-slate-900 mt-1">
-                {totalLogsCount}
-              </span>
-              <span className="text-xs text-slate-500 mt-0.5">
-                Recorded
-              </span>
-            </div>
-            <div className="w-11 h-11 rounded-xl bg-[#083a60] text-white flex items-center justify-center shadow-xs shrink-0">
-              <FileText className="w-5 h-5" />
-            </div>
+          {/* Total Logs */}
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Total Logs
+            </span>
+            <span className="text-2xl lg:text-3xl font-bold text-slate-900 mt-1.5 tabular-nums">
+              {totalLogsCount}
+            </span>
+            <span className="text-xs text-slate-500 mt-1">
+              Recorded field entries
+            </span>
           </div>
         </div>
       </div>
 
       {/* Recent Site Logs Container */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div className="px-6 py-4.5 border-b border-slate-100">
-          <h2 className="text-base font-bold text-slate-900">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div className="px-6 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+          <h2 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
             Recent Site Logs
           </h2>
+          <span className="text-xs text-slate-500 tabular-nums">
+            {logs.length} {logs.length === 1 ? "entry" : "entries"}
+          </span>
         </div>
 
         {logs.length === 0 ? (
           <div className="p-12 text-center">
-            <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto text-slate-400 mb-4">
-              <FileText className="w-7 h-7" />
-            </div>
-            <h3 className="text-base font-semibold text-slate-800">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 block mb-1">
+              Field Operations Ledger
+            </span>
+            <h3 className="text-base font-semibold text-slate-900">
               No site logs yet
             </h3>
             <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
@@ -252,92 +233,102 @@ export function MonitoringView({
             </p>
             <button
               onClick={() => setIsAddModalOpen(true)}
-              className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold rounded-xl transition-all shadow-xs cursor-pointer"
+              className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4" aria-hidden="true" />
               Add Log
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Recent site monitoring logs"
+            className="overflow-x-auto focus:outline-none"
+          >
+            <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/50">
-                  <th className="px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-                    DATE
-                  </th>
-                  <th className="px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-                    RENTAL / SITE
-                  </th>
-                  <th className="px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-                    HOURS
-                  </th>
-                  <th className="px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-                    FUEL +/-
-                  </th>
-                  <th className="px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-                    REMARKS
-                  </th>
-                  <th className="px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 text-right">
-                    ACTIONS
-                  </th>
+                <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="px-6 py-3">Date</th>
+                  <th className="px-6 py-3">Rental / Site</th>
+                  <th className="px-6 py-3">Hours</th>
+                  <th className="px-6 py-3">Fuel +/-</th>
+                  <th className="px-6 py-3">Remarks</th>
+                  <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200">
                 {logs.map((log) => (
                   <tr
                     key={log.id}
-                    className="hover:bg-slate-50/50 transition-colors"
+                    className="hover:bg-slate-50/80 transition-colors"
                   >
-                    <td className="px-6 py-4.5 text-sm font-medium text-slate-700 whitespace-nowrap">
+                    <td className="px-6 py-3.5 text-xs font-medium text-slate-600 whitespace-nowrap tabular-nums">
                       {formatDisplayDate(log.logDate)}
                     </td>
-                    <td className="px-6 py-4.5">
-                      <div className="font-bold text-sm text-slate-900">
-                        {log.orderNumber} &mdash; {log.customerName}
+                    <td className="px-6 py-3.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md tabular-nums">
+                          {log.orderNumber}
+                        </span>
+                        <span className="font-semibold text-sm text-slate-900">
+                          {log.customerName}
+                        </span>
                       </div>
-                      <div className="text-xs text-slate-500 mt-0.5">
+                      <div className="text-xs text-slate-500 mt-1">
                         {log.generatorName}
+                        {log.location ? ` · ${log.location}` : ""}
                       </div>
                     </td>
-                    <td className="px-6 py-4.5 font-bold text-sm text-slate-900 whitespace-nowrap">
-                      {log.runningHours}h
+                    <td className="px-6 py-3.5 font-semibold text-sm text-slate-900 whitespace-nowrap tabular-nums">
+                      {log.runningHours} hrs
                     </td>
-                    <td className="px-6 py-4.5 text-sm whitespace-nowrap">
-                      <span className="font-semibold text-emerald-600">
-                        +{log.dieselFilled}L
+                    <td className="px-6 py-3.5 text-xs whitespace-nowrap tabular-nums">
+                      <span className="font-semibold text-slate-900">
+                        +{log.dieselFilled} L
                       </span>{" "}
                       <span className="text-slate-500 font-medium">
-                        / {log.dieselBalance}L
+                        / {log.dieselBalance} L bal
                       </span>
                     </td>
-                    <td className="px-6 py-4.5 text-sm text-slate-500 max-w-xs">
+                    <td className="px-6 py-3.5 text-xs text-slate-600 max-w-xs">
                       {log.operatorRemarks ? (
                         <span>{log.operatorRemarks}</span>
                       ) : (
                         <span className="text-slate-400">&mdash;</span>
                       )}
                       {log.breakdownReport && (
-                        <div className="text-xs text-red-600 font-medium mt-1 flex items-center gap-1">
-                          <AlertTriangle className="w-3 h-3 shrink-0" />
-                          <span>{log.breakdownReport}</span>
+                        <div className="mt-1.5 inline-flex items-center px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 font-medium">
+                          Breakdown: {log.breakdownReport}
                         </div>
                       )}
                     </td>
-                    <td className="px-6 py-4.5 text-right whitespace-nowrap">
+                    <td className="px-6 py-3.5 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => setLogToDelete(log)}
-                        className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
                         title="Delete Log"
+                        aria-label={`Delete log for ${log.orderNumber}`}
                       >
-                        <Trash2 className="w-4 h-4 stroke-[1.75]" />
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+        {logs.length > 0 && (
+          <div className="px-6 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500 tabular-nums">
+            <span>
+              Showing <span className="font-semibold text-slate-900">{logs.length}</span>{" "}
+              {logs.length === 1 ? "site log" : "site logs"}
+            </span>
+            <span className="text-[11px] font-medium text-slate-500">
+              PTP Connect · Field Operations Ledger
+            </span>
           </div>
         )}
       </div>

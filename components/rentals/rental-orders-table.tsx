@@ -99,11 +99,16 @@ export function RentalOrdersTable({
   );
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
-      <div className="overflow-x-auto">
+    <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Rental orders ledger"
+        className="overflow-x-auto focus:outline-none"
+      >
         <table className="w-full text-left border-collapse text-sm">
           <thead>
-            <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-bold text-slate-500 uppercase tracking-wider select-none">
+            <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-semibold text-slate-500 uppercase tracking-wider select-none">
               {/* Order # */}
               <th
                 onClick={() => handleHeaderSort("order")}
@@ -170,7 +175,7 @@ export function RentalOrdersTable({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-200">
             {orders.map((order) => {
               const isCompleted = order.status?.toLowerCase() === "completed";
 
@@ -310,22 +315,22 @@ export function RentalOrdersTable({
       </div>
 
       {/* Table Footer */}
-      <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 text-xs font-medium text-slate-500 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 text-xs font-medium text-slate-500 flex flex-wrap items-center justify-between gap-3 tabular-nums">
         <div className="flex items-center gap-3">
           <span>
-            Showing <strong className="text-slate-700">{orders.length}</strong> of{" "}
-            <strong className="text-slate-700">{totalCount}</strong> orders
+            Showing <strong className="text-slate-800">{orders.length}</strong> of{" "}
+            <strong className="text-slate-800">{totalCount}</strong> orders
           </span>
-          <span className="text-slate-300">•</span>
+          <span className="text-slate-300">·</span>
           <span>
             Total Value:{" "}
-            <strong className="text-[#083a60] font-bold">
+            <strong className="text-[#083a60] font-semibold">
               {formatINR(totalValue)}
             </strong>
           </span>
         </div>
         <span className="text-[11px] text-slate-400 hidden sm:inline">
-          PTP Connect • Rental Fleet Management
+          PTP Connect · Rental Fleet Management
         </span>
       </div>
     </div>

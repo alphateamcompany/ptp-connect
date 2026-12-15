@@ -5,7 +5,6 @@ import {
   Plus,
   Trash2,
   CheckCircle2,
-  FileText,
   Eye,
 } from "lucide-react";
 import { MaintenanceRecord, Generator } from "@/lib/db/schema";
@@ -125,38 +124,34 @@ export function MaintenanceView({
       </div>
 
       {/* Service History Table Card */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden">
-        <div className="px-6 py-5 border-b border-slate-100">
-          <h2 className="text-base font-bold text-slate-900">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h2 className="text-base font-semibold text-slate-900">
             Service History
           </h2>
+          <span className="text-xs text-slate-500 tabular-nums">
+            {records.length} {records.length === 1 ? "record" : "records"}
+          </span>
         </div>
 
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Service history records"
+          className="overflow-x-auto focus:outline-none"
+        >
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/70">
-                <th className="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-6 py-4">
-                  DATE
-                </th>
-                <th className="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-6 py-4">
-                  GENERATOR
-                </th>
-                <th className="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-6 py-4">
-                  TYPE
-                </th>
-                <th className="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-6 py-4">
-                  TECHNICIAN
-                </th>
-                <th className="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-6 py-4">
-                  TOTAL COST
-                </th>
-                <th className="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-6 py-4 text-right">
-                  ACTIONS
-                </th>
+              <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="px-5 py-3 whitespace-nowrap">Date</th>
+                <th className="px-5 py-3 whitespace-nowrap">Generator</th>
+                <th className="px-5 py-3 whitespace-nowrap">Service Type</th>
+                <th className="px-5 py-3 whitespace-nowrap">Technician</th>
+                <th className="px-5 py-3 whitespace-nowrap text-right">Total Cost</th>
+                <th className="px-5 py-3 whitespace-nowrap text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-200">
               {records.length === 0 ? (
                 <tr>
                   <td
@@ -170,19 +165,22 @@ export function MaintenanceView({
                 records.map((rec) => (
                   <tr
                     key={rec.id}
-                    className="hover:bg-slate-50/60 transition-colors"
+                    className="hover:bg-slate-50/80 transition-colors"
                   >
-                    <td className="px-6 py-4.5 text-sm text-slate-700 whitespace-nowrap font-normal">
+                    <td className="px-5 py-3.5 text-xs text-slate-600 whitespace-nowrap tabular-nums">
                       {formatServiceDate(rec.serviceDate)}
                     </td>
-                    <td
-                      onClick={() => setRecordToView(rec)}
-                      className="px-6 py-4.5 text-sm font-bold text-slate-900 whitespace-nowrap cursor-pointer hover:text-[#083a60] transition-colors"
-                      title="Click to view details"
-                    >
-                      {rec.generatorName}
+                    <td className="px-5 py-3.5 text-sm font-semibold text-slate-900 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => setRecordToView(rec)}
+                        className="text-left hover:text-[#083a60] hover:underline cursor-pointer transition-colors"
+                        title="Click to view details"
+                      >
+                        {rec.generatorName}
+                      </button>
                     </td>
-                    <td className="px-6 py-4.5">
+                    <td className="px-5 py-3.5">
                       <div className="flex flex-wrap gap-1.5 max-w-xs">
                         {rec.serviceType ? (
                           rec.serviceType
@@ -192,31 +190,32 @@ export function MaintenanceView({
                             .map((type, idx) => (
                               <span
                                 key={idx}
-                                className="inline-block px-2.5 py-0.5 rounded-full border border-slate-200 text-xs font-semibold text-slate-700 bg-white shadow-2xs whitespace-nowrap"
+                                className="inline-block px-2 py-0.5 rounded-md border border-slate-200 text-xs font-medium text-slate-700 bg-slate-100 whitespace-nowrap"
                               >
                                 {type}
                               </span>
                             ))
                         ) : (
-                          <span className="text-xs text-slate-400">-</span>
+                          <span className="text-xs text-slate-400">—</span>
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4.5 text-sm text-slate-700 whitespace-nowrap">
-                      {rec.technician || "-"}
+                    <td className="px-5 py-3.5 text-xs text-slate-700 whitespace-nowrap">
+                      {rec.technician || "—"}
                     </td>
-                    <td className="px-6 py-4.5 text-sm font-bold text-slate-900 whitespace-nowrap">
+                    <td className="px-5 py-3.5 text-sm font-semibold text-slate-900 whitespace-nowrap text-right tabular-nums">
                       {formatRupee(rec.cost)}
                     </td>
-                    <td className="px-6 py-4.5 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1">
                         <button
+                          type="button"
                           onClick={() => setRecordToView(rec)}
-                          className="p-1.5 text-slate-500 hover:text-[#083a60] hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                          className="p-1.5 text-slate-400 hover:text-[#083a60] hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
                           title="View service details"
                           aria-label="View service details"
                         >
-                          <Eye className="w-4 h-4" />
+                          <Eye className="w-4 h-4" aria-hidden="true" />
                         </button>
                         {rec.pdfLink && (
                           <a
@@ -228,20 +227,20 @@ export function MaintenanceView({
                             }
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#083a60] bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition-colors"
+                            className="px-2 py-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md border border-slate-200 transition-colors"
                             title="Open PDF Document"
                           >
-                            <FileText className="w-3.5 h-3.5" />
-                            <span>PDF</span>
+                            PDF
                           </a>
                         )}
                         <button
+                          type="button"
                           onClick={() => setRecordToDelete(rec)}
-                          className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
                           title="Delete service log"
                           aria-label="Delete service log"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
                     </td>
@@ -251,6 +250,17 @@ export function MaintenanceView({
             </tbody>
           </table>
         </div>
+        {records.length > 0 && (
+          <div className="px-5 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500 tabular-nums">
+            <span>
+              Showing <span className="font-semibold text-slate-900">{records.length}</span>{" "}
+              {records.length === 1 ? "service log" : "service logs"}
+            </span>
+            <span className="text-[11px] font-medium text-slate-500">
+              PTP Connect · Maintenance Ledger
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Log Maintenance Modal */}

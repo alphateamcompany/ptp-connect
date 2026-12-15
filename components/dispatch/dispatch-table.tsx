@@ -4,11 +4,6 @@ import React from "react";
 import {
   Eye,
   Trash2,
-  Calendar,
-  Truck,
-  Fuel,
-  Gauge,
-  User,
   ChevronDown,
   ArrowUpDown,
 } from "lucide-react";
@@ -90,11 +85,16 @@ export function DispatchTable({
   );
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
-      <div className="overflow-x-auto">
+    <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Dispatch gate passes"
+        className="overflow-x-auto focus:outline-none"
+      >
         <table className="w-full text-left border-collapse text-sm">
           <thead>
-            <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-bold text-slate-500 uppercase tracking-wider select-none">
+            <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-semibold text-slate-500 uppercase tracking-wider select-none">
               {/* Order # */}
               <th
                 onClick={() => handleHeaderSort("order")}
@@ -180,7 +180,7 @@ export function DispatchTable({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-200">
             {dispatches.map((dispatch) => (
               <tr
                 key={dispatch.id}
@@ -189,7 +189,7 @@ export function DispatchTable({
               >
                 {/* Order # */}
                 <td className="py-3.5 px-4 whitespace-nowrap">
-                  <span className="font-mono font-semibold text-xs text-[#083a60] bg-blue-50/70 border border-blue-100 px-2.5 py-1 rounded-lg inline-block whitespace-nowrap group-hover:border-blue-200 transition-colors">
+                  <span className="font-mono font-semibold text-xs text-[#083a60] bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md inline-block whitespace-nowrap tabular-nums">
                     {dispatch.orderNumber}
                   </span>
                 </td>
@@ -215,50 +215,43 @@ export function DispatchTable({
                 </td>
 
                 {/* Dispatch Date & Time */}
-                <td className="py-3.5 px-4 whitespace-nowrap">
-                  <div className="flex flex-col">
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-slate-800">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>{formatDate(dispatch.dispatchDate)}</span>
-                    </div>
-                    {dispatch.dispatchTime && (
-                      <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-0.5 ml-5">
-                        <span>{dispatch.dispatchTime}</span>
-                      </div>
-                    )}
+                <td className="py-3.5 px-4 whitespace-nowrap tabular-nums">
+                  <div className="text-xs font-medium text-slate-800">
+                    {formatDate(dispatch.dispatchDate)}
                   </div>
+                  {dispatch.dispatchTime && (
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      {dispatch.dispatchTime}
+                    </div>
+                  )}
                 </td>
 
                 {/* Vehicle */}
                 <td className="py-3.5 px-4 whitespace-nowrap">
-                  <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-900">
-                    <Truck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>{dispatch.vehicleNumber}</span>
-                  </div>
+                  <span className="font-mono text-xs font-semibold text-slate-900">
+                    {dispatch.vehicleNumber}
+                  </span>
                 </td>
 
                 {/* Driver */}
                 <td className="py-3.5 px-4 whitespace-nowrap">
-                  <div className="flex items-center gap-1.5 text-xs text-slate-800 font-medium">
-                    <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>{dispatch.driverName}</span>
-                  </div>
+                  <span className="text-xs text-slate-800 font-medium">
+                    {dispatch.driverName}
+                  </span>
                 </td>
 
                 {/* Fuel Filled */}
                 <td className="py-3.5 px-4 whitespace-nowrap">
-                  <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200/70">
-                    <Fuel className="w-3.5 h-3.5 text-amber-600" />
-                    <span>{dispatch.fuelFilled ?? 0} L</span>
-                  </div>
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200 tabular-nums">
+                    {dispatch.fuelFilled ?? 0} L
+                  </span>
                 </td>
 
                 {/* Initial Hours */}
                 <td className="py-3.5 px-4 whitespace-nowrap">
-                  <div className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700">
-                    <Gauge className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{dispatch.hoursBeforeDispatch ?? 0} hrs</span>
-                  </div>
+                  <span className="text-xs font-semibold text-slate-800 font-mono tabular-nums">
+                    {dispatch.hoursBeforeDispatch ?? 0} hrs
+                  </span>
                 </td>
 
                 {/* Actions */}
@@ -272,10 +265,10 @@ export function DispatchTable({
                       type="button"
                       onClick={() => onViewDetails(dispatch)}
                       title="View Dispatch Gate Pass"
-                      className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
                       aria-label={`View dispatch for ${dispatch.orderNumber}`}
                     >
-                      <Eye className="w-4 h-4" />
+                      <Eye className="w-4 h-4" aria-hidden="true" />
                     </button>
 
                     {/* Delete */}
@@ -283,10 +276,10 @@ export function DispatchTable({
                       type="button"
                       onClick={() => onDeleteClick(dispatch)}
                       title="Delete Dispatch Record"
-                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
                       aria-label={`Delete dispatch for ${dispatch.orderNumber}`}
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
                 </td>
@@ -297,22 +290,22 @@ export function DispatchTable({
       </div>
 
       {/* Table Footer */}
-      <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 text-xs font-medium text-slate-500 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 text-xs font-medium text-slate-500 flex flex-wrap items-center justify-between gap-3 tabular-nums">
         <div className="flex items-center gap-3">
           <span>
-            Showing <strong className="text-slate-700">{dispatches.length}</strong> of{" "}
-            <strong className="text-slate-700">{totalCount}</strong> records
+            Showing <strong className="text-slate-800">{dispatches.length}</strong> of{" "}
+            <strong className="text-slate-800">{totalCount}</strong> records
           </span>
-          <span className="text-slate-300">•</span>
+          <span className="text-slate-300">·</span>
           <span>
             Total Dispatched Fuel:{" "}
-            <strong className="text-amber-800 font-bold">
+            <strong className="text-slate-900 font-semibold">
               {totalFuel} Litres
             </strong>
           </span>
         </div>
         <span className="text-[11px] text-slate-400 hidden sm:inline">
-          PTP Connect • Warehouse Fleet Dispatch
+          PTP Connect · Warehouse Fleet Dispatch
         </span>
       </div>
     </div>
