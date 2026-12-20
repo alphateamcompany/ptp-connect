@@ -15,6 +15,7 @@ import { desc, ilike, or, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { syncGeneratorStatusesWithRentals } from "@/lib/sync-generators";
 import { CACHE_TAGS, invalidateTags } from "@/lib/cache-tags";
+import { requireActionSession } from "@/lib/session";
 
 export interface CreateReturnInput {
   returnNumber?: string;
@@ -168,6 +169,10 @@ export async function createReturn(
   data: CreateReturnInput
 ): Promise<{ success: boolean; data?: ReturnRecord; error?: string }> {
   try {
+    const auth = await requireActionSession(["admin"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     const finalReturnNumber =
       data.returnNumber?.trim() || (await getNextReturnNumber());
 
@@ -291,6 +296,10 @@ export async function updateReturn(
   data: Partial<CreateReturnInput>
 ): Promise<{ success: boolean; data?: ReturnRecord; error?: string }> {
   try {
+    const auth = await requireActionSession(["admin"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     const updateData: Record<string, unknown> = {
       updatedAt: new Date(),
     };
@@ -412,6 +421,10 @@ export async function deleteReturn(
   id: number
 ): Promise<{ success: boolean; data?: ReturnRecord | { id: number }; error?: string }> {
   try {
+    const auth = await requireActionSession(["admin"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     const [deleted] = await db
       .delete(returns)
       .where(eq(returns.id, id))

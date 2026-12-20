@@ -10,6 +10,7 @@ import {
 import { desc, ilike, or, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { CACHE_TAGS, invalidateTags } from "@/lib/cache-tags";
+import { requireActionSession } from "@/lib/session";
 
 export interface CreateMaintenanceRecordInput {
   generatorId?: number | null;
@@ -111,6 +112,10 @@ export async function getGeneratorsForMaintenance(): Promise<Generator[]> {
 
 export async function createMaintenanceRecord(data: CreateMaintenanceRecordInput) {
   try {
+    const auth = await requireActionSession(["admin"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     if (!data.generatorName?.trim()) {
       return { success: false, error: "Generator is required" };
     }
@@ -185,6 +190,10 @@ export async function deleteMaintenanceRecord(
   id: number
 ): Promise<{ success: boolean; data?: MaintenanceRecord | { id: number }; error?: string }> {
   try {
+    const auth = await requireActionSession(["admin"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     const [deleted] = await db
       .delete(maintenanceRecords)
       .where(eq(maintenanceRecords.id, id))

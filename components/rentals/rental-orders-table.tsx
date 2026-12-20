@@ -24,6 +24,7 @@ interface RentalOrdersTableProps {
   onEditClick: (order: RentalOrder) => void;
   sortBy?: string;
   onSortChange?: (newSort: string) => void;
+  canManage?: boolean;
 }
 
 function formatDate(dateStr: string): string {
@@ -75,6 +76,7 @@ export function RentalOrdersTable({
   onEditClick,
   sortBy,
   onSortChange,
+  canManage = true,
 }: RentalOrdersTableProps) {
   const handleDelete = (e: React.MouseEvent, order: RentalOrder) => {
     e.stopPropagation();
@@ -285,26 +287,30 @@ export function RentalOrdersTable({
                       </button>
 
                       {/* Edit Order */}
-                      <button
-                        type="button"
-                        onClick={() => onEditClick(order)}
-                        title="Edit Rental Order"
-                        className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-                        aria-label={`Edit ${order.orderNumber}`}
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
+                      {canManage && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => onEditClick(order)}
+                            title="Edit Rental Order"
+                            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                            aria-label={`Edit ${order.orderNumber}`}
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
 
-                      {/* Delete */}
-                      <button
-                        type="button"
-                        onClick={(e) => handleDelete(e, order)}
-                        title="Delete Order"
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                        aria-label={`Delete ${order.orderNumber}`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                          {/* Delete */}
+                          <button
+                            type="button"
+                            onClick={(e) => handleDelete(e, order)}
+                            title="Delete Order"
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            aria-label={`Delete ${order.orderNumber}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>

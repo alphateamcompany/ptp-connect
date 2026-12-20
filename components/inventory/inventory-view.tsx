@@ -2,17 +2,13 @@
 
 import React, { useState, useMemo } from "react";
 import {
-  Package,
-  AlertTriangle,
-  AlertOctagon,
   Search,
   Plus,
   CheckCircle2,
   X,
-  Filter,
+  ChevronDown,
 } from "lucide-react";
 import { InventoryItem } from "@/lib/db/schema";
-import { Card } from "@/components/ui/card";
 import {
   createInventoryItem,
   updateInventoryItem,
@@ -190,108 +186,86 @@ export function InventoryView({
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
+          <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 block mb-1">
+            Spare Parts &amp; Warehouse Stock
+          </span>
           <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900">
             Inventory
           </h1>
-          <p className="text-sm font-medium text-slate-500 mt-1">
-            Spare parts, stock levels, reorder thresholds &amp; generator compatibility
+          <p className="text-sm font-normal text-slate-500 mt-1">
+            Manage spare parts catalog, stock valuation, reorder thresholds, and generator compatibility
           </p>
         </div>
 
         <button
+          type="button"
           onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-2xs transition-colors cursor-pointer self-start sm:self-auto"
         >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
+          <Plus className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
           <span>Add Part / Item</span>
         </button>
       </div>
 
-      {/* Metric Cards (4 cards in a row matching Maintenance/Dashboard) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
-        {/* TOTAL PARTS */}
-        <Card className="relative overflow-hidden bg-white border border-slate-100 shadow-xs rounded-2xl py-5 pl-7 pr-5">
-          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#0284c7]" />
-          <div className="flex items-start justify-between">
-            <div className="flex flex-col">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                TOTAL PARTS
-              </span>
-              <span className="text-3xl font-bold text-slate-900 mt-2">
-                {stats.totalItems}
-              </span>
-              <span className="text-xs text-slate-500 mt-1">
-                Distinct stock items
-              </span>
-            </div>
-            <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-[#083a60] text-white shadow-xs shrink-0">
-              <Package className="w-5 h-5" />
-            </div>
+      {/* 4 KPI Summary Strip */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Total Parts
+            </span>
+            <span className="text-2xl lg:text-3xl font-bold text-slate-900 mt-1.5 tabular-nums">
+              {stats.totalItems}
+            </span>
+            <span className="text-xs text-slate-500 mt-1">
+              Distinct catalog SKUs
+            </span>
           </div>
-        </Card>
 
-        {/* TOTAL VALUE */}
-        <Card className="relative overflow-hidden bg-white border border-slate-100 shadow-xs rounded-2xl py-5 pl-7 pr-5">
-          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#eab308]" />
-          <div className="flex items-start justify-between">
-            <div className="flex flex-col">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                TOTAL VALUE
-              </span>
-              <span className="text-3xl font-bold text-slate-900 mt-2">
-                {formatIndianCurrency(stats.totalValue)}
-              </span>
-              <span className="text-xs text-slate-500 mt-1">
-                Current inventory worth
-              </span>
-            </div>
-            <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-[#eab308] text-slate-950 font-bold text-xl shadow-xs shrink-0">
-              ₹
-            </div>
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Total Stock Value
+            </span>
+            <span className="text-2xl lg:text-3xl font-bold text-slate-900 mt-1.5 tabular-nums">
+              {formatIndianCurrency(stats.totalValue)}
+            </span>
+            <span className="text-xs text-slate-500 mt-1">
+              Current inventory valuation
+            </span>
           </div>
-        </Card>
 
-        {/* LOW STOCK ALERTS */}
-        <Card className="relative overflow-hidden bg-white border border-slate-100 shadow-xs rounded-2xl py-5 pl-7 pr-5">
-          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#f59e0b]" />
-          <div className="flex items-start justify-between">
-            <div className="flex flex-col">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                LOW STOCK ALERTS
-              </span>
-              <span className="text-3xl font-bold text-amber-600 mt-2">
-                {stats.lowStockCount}
-              </span>
-              <span className="text-xs text-slate-500 mt-1">
-                At or below reorder level
-              </span>
-            </div>
-            <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-amber-500 text-white shadow-xs shrink-0">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Low Stock Alerts
+            </span>
+            <span
+              className={`text-2xl lg:text-3xl font-bold mt-1.5 tabular-nums ${
+                stats.lowStockCount > 0 ? "text-amber-700" : "text-slate-900"
+              }`}
+            >
+              {stats.lowStockCount}
+            </span>
+            <span className="text-xs text-slate-500 mt-1">
+              At or below reorder level
+            </span>
           </div>
-        </Card>
 
-        {/* OUT OF STOCK */}
-        <Card className="relative overflow-hidden bg-white border border-slate-100 shadow-xs rounded-2xl py-5 pl-7 pr-5">
-          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#dc2626]" />
-          <div className="flex items-start justify-between">
-            <div className="flex flex-col">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                OUT OF STOCK
-              </span>
-              <span className="text-3xl font-bold text-rose-600 mt-2">
-                {stats.outOfStockCount}
-              </span>
-              <span className="text-xs text-slate-500 mt-1">
-                Need urgent reordering
-              </span>
-            </div>
-            <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-rose-600 text-white shadow-xs shrink-0">
-              <AlertOctagon className="w-5 h-5" />
-            </div>
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Out of Stock
+            </span>
+            <span
+              className={`text-2xl lg:text-3xl font-bold mt-1.5 tabular-nums ${
+                stats.outOfStockCount > 0 ? "text-rose-700" : "text-slate-900"
+              }`}
+            >
+              {stats.outOfStockCount}
+            </span>
+            <span className="text-xs text-slate-500 mt-1">
+              Require immediate reorder
+            </span>
           </div>
-        </Card>
+        </div>
       </div>
 
       {/* Search & Filter Toolbar */}
@@ -299,20 +273,22 @@ export function InventoryView({
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           {/* Search bar */}
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by part no., name, model, warehouse (e.g. LF9009, Oil Filter)..."
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs"
+              className="w-full pl-10 pr-9 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs"
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery("")}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
+                aria-label="Clear search"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -323,7 +299,7 @@ export function InventoryView({
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
+                className="w-full px-3.5 py-2.5 pr-9 rounded-lg border border-slate-200 bg-white text-slate-800 text-sm font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
               >
                 <option value="All">All Categories</option>
                 {uniqueCategories
@@ -334,16 +310,14 @@ export function InventoryView({
                     </option>
                   ))}
               </select>
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
-                <Filter className="w-3.5 h-3.5" />
-              </div>
+              <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
             </div>
           </div>
         </div>
 
         {/* Status Filter Pills */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider mr-1">
+          <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-[0.08em] mr-1">
             Status:
           </span>
           {["All", "In Stock", "Low Stock", "Out of Stock"].map((status) => {
@@ -353,9 +327,9 @@ export function InventoryView({
                 key={status}
                 type="button"
                 onClick={() => setStatusFilter(status)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   isActive
-                    ? "bg-[#083a60] text-white shadow-xs"
+                    ? "bg-[#083a60] text-white shadow-2xs"
                     : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
                 }`}
               >
@@ -366,12 +340,13 @@ export function InventoryView({
 
           {(categoryFilter !== "All" || statusFilter !== "All" || searchQuery) && (
             <button
+              type="button"
               onClick={() => {
                 setCategoryFilter("All");
                 setStatusFilter("All");
                 setSearchQuery("");
               }}
-              className="text-xs text-blue-600 hover:underline font-medium ml-2 cursor-pointer"
+              className="text-xs text-[#083a60] hover:underline font-semibold ml-2 cursor-pointer"
             >
               Reset filters
             </button>

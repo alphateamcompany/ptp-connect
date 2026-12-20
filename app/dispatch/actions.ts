@@ -10,6 +10,7 @@ import {
 import { desc, ilike, or, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { CACHE_TAGS, invalidateTags } from "@/lib/cache-tags";
+import { requireActionSession } from "@/lib/session";
 
 export interface CreateDispatchInput {
   orderId?: number | null;
@@ -75,6 +76,10 @@ export async function getRentalOrdersForDispatch() {
 
 export async function createDispatch(data: CreateDispatchInput) {
   try {
+    const auth = await requireActionSession(["admin"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     if (!data.orderNumber?.trim()) {
       return { success: false, error: "Rental order is required" };
     }
@@ -134,6 +139,10 @@ export async function deleteDispatch(
   id: number
 ): Promise<{ success: boolean; data?: Dispatch | { id: number }; error?: string }> {
   try {
+    const auth = await requireActionSession(["admin"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     const [deleted] = await db
       .delete(dispatches)
       .where(eq(dispatches.id, id))

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Loader2, Sparkles, Package, AlertCircle } from "lucide-react";
+import { X, Loader2, ChevronDown } from "lucide-react";
 import { CreateInventoryInput, getNextPartNumber } from "@/app/inventory/actions";
 
 interface AddInventoryModalProps {
@@ -187,373 +187,362 @@ export function AddInventoryModal({
       aria-modal="true"
       aria-labelledby="add-inventory-modal-title"
     >
-      <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden my-auto max-h-[92vh] flex flex-col">
+      <div className="relative w-full max-w-3xl bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 sm:px-8 pt-6 pb-4 border-b border-slate-100 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-[#083a60] shrink-0">
-              <Package className="w-5 h-5 stroke-[2]" />
-            </div>
-            <div>
-              <h2
-                id="add-inventory-modal-title"
-                className="text-xl font-bold text-slate-900 tracking-tight"
-              >
-                Add New Inventory Item
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Register a new spare part or consumable into warehouse stock
-              </p>
-            </div>
+        <div className="flex items-start justify-between gap-4 px-6 sm:px-7 pt-5 pb-4 border-b border-slate-200 shrink-0 bg-white">
+          <div className="min-w-0">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 block mb-1">
+              Warehouse Catalog Registration
+            </span>
+            <h2
+              id="add-inventory-modal-title"
+              className="text-lg font-bold text-slate-900 tracking-tight"
+            >
+              Add New Inventory Item
+            </h2>
+            <p className="text-xs font-medium text-slate-500 mt-0.5">
+              Register a new spare part, stock threshold, and generator compatibility
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="rounded-lg p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
             aria-label="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Form Body */}
         <form
           onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto px-6 sm:px-8 py-5 space-y-4 text-slate-800"
+          className="flex flex-col flex-1 min-h-0 overflow-hidden text-slate-800"
         >
-          {error && (
-            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-            {/* Part Number */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-semibold text-slate-900 uppercase tracking-wider">
-                  Part Number <span className="text-red-500">*</span>
-                </label>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const catObj = CATEGORIES.find((c) => c.label === formData.category);
-                    const prefix = catObj ? catObj.prefix : "PRT";
-                    const next = await getNextPartNumber(prefix);
-                    setFormData((prev) => ({ ...prev, partNumber: next }));
-                  }}
-                  className="text-[11px] font-medium text-[#083a60] hover:underline flex items-center gap-1 cursor-pointer"
-                  title="Generate next sequence number"
-                >
-                  <Sparkles className="w-3 h-3 text-amber-500" />
-                  Auto-generate
-                </button>
+          <div className="flex-1 overflow-y-auto px-6 sm:px-7 py-6 space-y-5 bg-slate-50/40">
+            {error && (
+              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                {error}
               </div>
-              <input
-                type="text"
-                name="partNumber"
-                required
-                value={formData.partNumber}
-                onChange={handleChange}
-                placeholder="e.g. PPD-FLT-001"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 font-mono text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all placeholder:text-slate-400"
-              />
-            </div>
+            )}
 
-            {/* Part Name */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-900 uppercase tracking-wider mb-1.5">
-                Part Name <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                name="partName"
-                required
-                value={formData.partName}
-                onChange={handleChange}
-                placeholder="e.g. Diesel Oil Filter, Fuel Filter"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all placeholder:text-slate-400"
-              />
-            </div>
+            {/* Section 1: Part Identification & Compatibility */}
+            <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
+              <div className="border-b border-slate-100 pb-2.5">
+                <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                  Part Identification &amp; Compatibility
+                </h3>
+              </div>
 
-            {/* Model */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-900 uppercase tracking-wider mb-1.5">
-                Model / Part Spec (Optional)
-              </label>
-              <input
-                type="text"
-                name="model"
-                value={formData.model || ""}
-                onChange={handleChange}
-                placeholder="e.g. LF9009, SX460, FS1212"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all placeholder:text-slate-400"
-              />
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Part Number <span className="text-rose-500">*</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const catObj = CATEGORIES.find((c) => c.label === formData.category);
+                        const prefix = catObj ? catObj.prefix : "PRT";
+                        const next = await getNextPartNumber(prefix);
+                        setFormData((prev) => ({ ...prev, partNumber: next }));
+                      }}
+                      className="text-[11px] font-semibold text-[#083a60] hover:underline cursor-pointer"
+                      title="Generate next sequence number"
+                    >
+                      Auto-generate
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    name="partNumber"
+                    required
+                    value={formData.partNumber}
+                    onChange={handleChange}
+                    placeholder="e.g. PPD-FLT-001"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 font-mono text-sm uppercase tabular-nums focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all placeholder:text-slate-400"
+                  />
+                </div>
 
-            {/* Category */}
-            <div className="sm:col-span-1">
-              <label className="block text-xs font-semibold text-slate-900 uppercase tracking-wider mb-1.5">
-                Category <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <select
-                  name="category"
-                  value={formData.category}
-                  onChange={(e) => handleCategorySelect(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all cursor-pointer"
-                >
-                  {CATEGORIES.map((cat) => (
-                    <option key={cat.label} value={cat.label}>
-                      {cat.label}
-                    </option>
-                  ))}
-                  <option value="Other">Other / Custom</option>
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-500">
-                  <svg className="w-4 h-4 fill-current" viewBox="0 0 20 20">
-                    <path
-                      d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                      clipRule="evenodd"
-                      fillRule="evenodd"
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Part Name <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    name="partName"
+                    required
+                    value={formData.partName}
+                    onChange={handleChange}
+                    placeholder="e.g. Diesel Oil Filter, Fuel Filter"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all placeholder:text-slate-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Model / Part Spec (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    name="model"
+                    value={formData.model || ""}
+                    onChange={handleChange}
+                    placeholder="e.g. LF9009, SX460, FS1212"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all placeholder:text-slate-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Category <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <select
+                      name="category"
+                      value={formData.category}
+                      onChange={(e) => handleCategorySelect(e.target.value)}
+                      className="w-full px-3.5 py-2 pr-9 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all cursor-pointer"
+                    >
+                      {CATEGORIES.map((cat) => (
+                        <option key={cat.label} value={cat.label}>
+                          {cat.label}
+                        </option>
+                      ))}
+                      <option value="Other">Other / Custom</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
+                  </div>
+                  {formData.category === "Other" && (
+                    <input
+                      type="text"
+                      placeholder="e.g. Electrical Components"
+                      value={customCategory}
+                      onChange={(e) => setCustomCategory(e.target.value)}
+                      className="mt-2 w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]"
                     />
-                  </svg>
+                  )}
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Compatible Generator <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <select
+                      name="compatibleGenerator"
+                      value={formData.compatibleGenerator}
+                      onChange={handleChange}
+                      className="w-full px-3.5 py-2 pr-9 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all cursor-pointer"
+                    >
+                      <option value="">Select compatible generator...</option>
+                      {generatorOptions.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                      <option value="Other">Other / Custom</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
+                  </div>
+                  {formData.compatibleGenerator === "Other" && (
+                    <input
+                      type="text"
+                      placeholder="e.g. Cummins 250 kVA, Perkins 125 kVA"
+                      value={customGenerator}
+                      onChange={(e) => setCustomGenerator(e.target.value)}
+                      className="mt-2 w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]"
+                    />
+                  )}
                 </div>
               </div>
-              {formData.category === "Other" && (
-                <input
-                  type="text"
-                  placeholder="e.g. Electrical Components"
-                  value={customCategory}
-                  onChange={(e) => setCustomCategory(e.target.value)}
-                  className="mt-2 w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]"
-                />
-              )}
             </div>
 
-            {/* Compatible Generator */}
-            <div className="sm:col-span-1">
-              <label className="block text-xs font-semibold text-slate-900 uppercase tracking-wider mb-1.5">
-                Compatible Generator <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <select
-                  name="compatibleGenerator"
-                  value={formData.compatibleGenerator}
-                  onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all cursor-pointer"
-                >
-                  <option value="">Select compatible generator...</option>
-                  {generatorOptions.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                  <option value="Other">Other / Custom</option>
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-500">
-                  <svg className="w-4 h-4 fill-current" viewBox="0 0 20 20">
-                    <path
-                      d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                      clipRule="evenodd"
-                      fillRule="evenodd"
+            {/* Section 2: Stock Levels, Valuation & Location */}
+            <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
+              <div className="border-b border-slate-100 pb-2.5">
+                <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                  Stock Levels, Cost &amp; Warehouse Location
+                </h3>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Qty Available <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    name="qtyAvailable"
+                    value={formData.qtyAvailable}
+                    onChange={handleChange}
+                    placeholder="e.g. 25"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Reorder Level <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    name="reorderLevel"
+                    value={formData.reorderLevel}
+                    onChange={handleChange}
+                    placeholder="e.g. 5"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
+                  />
+                  <span className="text-[11px] text-slate-400 mt-1 block">
+                    Triggers &quot;Low Stock&quot; alert at or below threshold
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Unit Cost (₹) <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-semibold text-sm">
+                      ₹
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      required
+                      name="unitCost"
+                      value={formData.unitCost}
+                      onChange={handleChange}
+                      placeholder="0.00"
+                      className="w-full pl-8 pr-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
                     />
-                  </svg>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Warehouse Location <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <select
+                      name="location"
+                      value={formData.location}
+                      onChange={handleChange}
+                      className="w-full px-3.5 py-2 pr-9 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all cursor-pointer"
+                    >
+                      {COMMON_LOCATIONS.map((loc) => (
+                        <option key={loc} value={loc}>
+                          {loc}
+                        </option>
+                      ))}
+                      <option value="Other">Other / Custom</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
+                  </div>
+                  {formData.location === "Other" && (
+                    <input
+                      type="text"
+                      placeholder="e.g. Warehouse Bay 3, Shelf B"
+                      value={customLocation}
+                      onChange={(e) => setCustomLocation(e.target.value)}
+                      className="mt-2 w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]"
+                    />
+                  )}
                 </div>
               </div>
-              {formData.compatibleGenerator === "Other" && (
-                <input
-                  type="text"
-                  placeholder="e.g. Cummins 250 kVA, Perkins 125 kVA"
-                  value={customGenerator}
-                  onChange={(e) => setCustomGenerator(e.target.value)}
-                  className="mt-2 w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]"
-                />
-              )}
             </div>
 
-            {/* Qty Available */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-900 uppercase tracking-wider mb-1.5">
-                Qty Available <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                required
-                name="qtyAvailable"
-                value={formData.qtyAvailable}
-                onChange={handleChange}
-                placeholder="e.g. 25"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-              />
-            </div>
-
-            {/* Reorder Level */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-900 uppercase tracking-wider mb-1.5">
-                Reorder Level <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                required
-                name="reorderLevel"
-                value={formData.reorderLevel}
-                onChange={handleChange}
-                placeholder="e.g. 5"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-              />
-              <span className="text-[11px] text-slate-400 mt-1 block">
-                Triggers &quot;Low Stock&quot; when qty falls to or below this
-              </span>
-            </div>
-
-            {/* Unit Cost (₹) */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-900 uppercase tracking-wider mb-1.5">
-                Unit Cost (₹) <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-sm">
-                  ₹
-                </span>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  required
-                  name="unitCost"
-                  value={formData.unitCost}
-                  onChange={handleChange}
-                  placeholder="e.g. 1250.00"
-                  className="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all"
-                />
+            {/* Section 3: Status & Storage Notes */}
+            <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
+              <div className="border-b border-slate-100 pb-2.5">
+                <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                  Stock Classification &amp; Notes
+                </h3>
               </div>
-            </div>
 
-            {/* Warehouse Location */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-900 uppercase tracking-wider mb-1.5">
-                Location <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <select
-                  name="location"
-                  value={formData.location}
-                  onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all cursor-pointer"
-                >
-                  {COMMON_LOCATIONS.map((loc) => (
-                    <option key={loc} value={loc}>
-                      {loc}
-                    </option>
-                  ))}
-                  <option value="Other">Other / Custom</option>
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-500">
-                  <svg className="w-4 h-4 fill-current" viewBox="0 0 20 20">
-                    <path
-                      d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                      clipRule="evenodd"
-                      fillRule="evenodd"
-                    />
-                  </svg>
+              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <span className="text-xs font-semibold text-slate-900 block">
+                    Stock Status
+                  </span>
+                  <span className="text-[11px] text-slate-500 tabular-nums">
+                    Auto-calculated from Qty Available ({qty}) vs Reorder Level ({reorder})
+                  </span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <select
+                    name="status"
+                    value={formData.status || "Auto"}
+                    onChange={handleChange}
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-medium cursor-pointer"
+                  >
+                    <option value="Auto">Auto ({previewStatus})</option>
+                    <option value="In Stock">In Stock</option>
+                    <option value="Low Stock">Low Stock</option>
+                    <option value="Out of Stock">Out of Stock</option>
+                  </select>
+
+                  {previewStatus === "In Stock" && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                      In Stock
+                    </span>
+                  )}
+                  {previewStatus === "Low Stock" && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                      Low Stock
+                    </span>
+                  )}
+                  {previewStatus === "Out of Stock" && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
+                      Out of Stock
+                    </span>
+                  )}
                 </div>
               </div>
-              {formData.location === "Other" && (
-                <input
-                  type="text"
-                  placeholder="e.g. Warehouse Bay 3, Shelf B"
-                  value={customLocation}
-                  onChange={(e) => setCustomLocation(e.target.value)}
-                  className="mt-2 w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60]"
-                />
-              )}
-            </div>
 
-            {/* Stock Status Selection & Preview */}
-            <div className="sm:col-span-2 p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <span className="text-xs font-semibold text-slate-900 uppercase tracking-wider block">
-                  Stock Status
-                </span>
-                <span className="text-xs text-slate-500">
-                  Auto-calculated from Qty Available ({qty}) vs Reorder Level ({reorder})
-                </span>
-              </div>
-              <div className="flex items-center gap-3">
-                <select
-                  name="status"
-                  value={formData.status || "Auto"}
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Notes &amp; Storage Details (Optional)
+                </label>
+                <textarea
+                  name="notes"
+                  rows={2}
+                  value={formData.notes || ""}
                   onChange={handleChange}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-medium cursor-pointer"
-                >
-                  <option value="Auto">Auto ({previewStatus})</option>
-                  <option value="In Stock">In Stock</option>
-                  <option value="Low Stock">Low Stock</option>
-                  <option value="Out of Stock">Out of Stock</option>
-                </select>
-
-                {previewStatus === "In Stock" && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    In Stock
-                  </span>
-                )}
-                {previewStatus === "Low Stock" && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                    Low Stock
-                  </span>
-                )}
-                {previewStatus === "Out of Stock" && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                    Out of Stock
-                  </span>
-                )}
+                  placeholder="e.g. Shelf A-3, Rack 2, OEM specification details..."
+                  className="w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all resize-y placeholder:text-slate-400"
+                />
               </div>
-            </div>
-
-            {/* Notes / Shelf Location (full width) */}
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-900 uppercase tracking-wider mb-1.5">
-                Notes &amp; Storage Details (Optional)
-              </label>
-              <textarea
-                name="notes"
-                rows={2}
-                value={formData.notes || ""}
-                onChange={handleChange}
-                placeholder="e.g. Shelf A-3, Rack 2, OEM specification details..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all resize-y placeholder:text-slate-400"
-              />
             </div>
           </div>
 
           {/* Modal Footer */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 shrink-0">
+          <div className="flex items-center justify-end gap-3 px-6 sm:px-7 py-4 border-t border-slate-200 bg-white shrink-0">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-xs transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="px-5 py-2 rounded-lg bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-2xs transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {loading ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                   Saving...
                 </>
               ) : (

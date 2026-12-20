@@ -93,12 +93,19 @@ export function MaintenanceView({
     }
   };
 
+  const totalCost = records.reduce(
+    (sum, rec) => sum + (parseFloat(String(rec.cost)) || 0),
+    0
+  );
+  const availableMarkedCount = records.filter((rec) => rec.markAvailable).length;
+  const avgCost = records.length > 0 ? Math.round(totalCost / records.length) : 0;
+
   return (
     <div className="p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto space-y-6">
       {/* Toast Notification */}
       {notification && (
-        <div className="fixed top-5 right-5 z-50 flex items-center gap-2 bg-[#083a60] text-white px-4 py-2.5 rounded-xl shadow-lg border border-white/10 animate-in fade-in slide-in-from-top-4 duration-200">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+        <div className="fixed top-5 right-5 z-50 flex items-center gap-2 bg-[#083a60] text-white px-4 py-2.5 rounded-lg shadow-lg border border-white/10 animate-in fade-in slide-in-from-top-4 duration-200">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
           <span className="text-sm font-medium">{notification}</span>
         </div>
       )}
@@ -106,27 +113,84 @@ export function MaintenanceView({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
+          <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 block mb-1">
+            Fleet Servicing &amp; Preventive Care
+          </span>
           <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900">
             Maintenance
           </h1>
           <p className="text-sm font-normal text-slate-500 mt-1">
-            Log service, track costs &amp; service reminders
+            Log service interventions, track maintenance costs, and monitor meter schedules
           </p>
         </div>
 
         <button
+          type="button"
           onClick={() => setIsLogModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-2xs transition-colors cursor-pointer self-start sm:self-auto"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
           <span>Log Service</span>
         </button>
       </div>
 
+      {/* 4 KPI Summary Strip */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Service Records
+            </span>
+            <span className="text-2xl lg:text-3xl font-bold text-slate-900 mt-1.5 tabular-nums">
+              {records.length}
+            </span>
+            <span className="text-xs text-slate-500 mt-1">
+              Logged maintenance events
+            </span>
+          </div>
+
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Total Service Spend
+            </span>
+            <span className="text-2xl lg:text-3xl font-bold text-slate-900 mt-1.5 tabular-nums">
+              {formatRupee(totalCost)}
+            </span>
+            <span className="text-xs text-slate-500 mt-1">
+              Cumulative service cost
+            </span>
+          </div>
+
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Avg. Cost Per Service
+            </span>
+            <span className="text-2xl lg:text-3xl font-bold text-slate-900 mt-1.5 tabular-nums">
+              {formatRupee(avgCost)}
+            </span>
+            <span className="text-xs text-slate-500 mt-1">
+              Mean intervention expenditure
+            </span>
+          </div>
+
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Returned to Available
+            </span>
+            <span className="text-2xl lg:text-3xl font-bold text-slate-900 mt-1.5 tabular-nums">
+              {availableMarkedCount}
+            </span>
+            <span className="text-xs text-slate-500 mt-1">
+              Cleared back for fleet hire
+            </span>
+          </div>
+        </div>
+      </div>
+
       {/* Service History Table Card */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-slate-900">
+        <div className="px-6 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+          <h2 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
             Service History
           </h2>
           <span className="text-xs text-slate-500 tabular-nums">

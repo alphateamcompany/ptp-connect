@@ -20,6 +20,7 @@ interface GeneratorTableProps {
   onOpenAddModal: () => void;
   onRowClick?: (generator: Generator) => void;
   onViewOrderHistory?: (generator: Generator) => void;
+  canManage?: boolean;
 }
 
 export function GeneratorTable({
@@ -30,6 +31,7 @@ export function GeneratorTable({
   onOpenAddModal,
   onRowClick,
   onViewOrderHistory,
+  canManage = true,
 }: GeneratorTableProps) {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [expandedIds, setExpandedIds] = useState<Set<number>>(() => new Set());
@@ -130,13 +132,15 @@ export function GeneratorTable({
         <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
           No generators match your search criteria. Try adjusting your search or add a new generator to your fleet.
         </p>
-        <button
-          onClick={onOpenAddModal}
-          className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
-        >
-          <Plus className="w-4 h-4" aria-hidden="true" />
-          Add Generator
-        </button>
+        {canManage && (
+          <button
+            onClick={onOpenAddModal}
+            className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            Add Generator
+          </button>
+        )}
       </div>
     );
   }
@@ -286,31 +290,35 @@ export function GeneratorTable({
                             <ExternalLink className="w-4 h-4" aria-hidden="true" />
                           </a>
                         )}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onEdit(gen);
-                          }}
-                          title="Edit generator"
-                          aria-label={`Edit ${gen.name}`}
-                          className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer shrink-0"
-                        >
-                          <Pencil className="w-4 h-4" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDeleteClick(gen);
-                          }}
-                          disabled={deletingId === gen.id}
-                          title="Delete generator"
-                          aria-label={`Delete ${gen.name}`}
-                          className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors disabled:opacity-40 cursor-pointer shrink-0"
-                        >
-                          <Trash2 className="w-4 h-4" aria-hidden="true" />
-                        </button>
+                        {canManage && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onEdit(gen);
+                              }}
+                              title="Edit generator"
+                              aria-label={`Edit ${gen.name}`}
+                              className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer shrink-0"
+                            >
+                              <Pencil className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteClick(gen);
+                              }}
+                              disabled={deletingId === gen.id}
+                              title="Delete generator"
+                              aria-label={`Delete ${gen.name}`}
+                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors disabled:opacity-40 cursor-pointer shrink-0"
+                            >
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

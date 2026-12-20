@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { RentalOrder, Customer, Generator } from "@/lib/db/schema";
+import type { UserRole } from "@/lib/auth-shared";
 import { RentalOrdersTable } from "./rental-orders-table";
 import { RentalOrderDetailsModal } from "./rental-order-details-modal";
 import { NewRentalOrderModal } from "./new-rental-order-modal";
@@ -101,6 +102,7 @@ interface RentalsViewProps {
   customers: Customer[];
   generators: Generator[];
   initialSearch?: string;
+  userRole?: UserRole;
 }
 
 export function RentalsView({
@@ -108,7 +110,9 @@ export function RentalsView({
   customers: initialCustomers,
   generators: initialGenerators,
   initialSearch = "",
+  userRole = "admin",
 }: RentalsViewProps) {
+  const isAdmin = userRole === "admin" || userRole === "manager";
   const [orders, setOrders] = useState<RentalOrder[]>(initialOrders);
   const [prevInitialOrders, setPrevInitialOrders] = useState(initialOrders);
   if (prevInitialOrders !== initialOrders) {
@@ -405,13 +409,15 @@ export function RentalsView({
           </p>
         </div>
         {/* Full "New Rental Order" button — desktop only */}
-        <button
-          onClick={() => setIsAddModalOpen(true)}
-          className="hidden sm:inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-xs transition-colors shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>New Rental Order</span>
-        </button>
+        {isAdmin && (
+          <button
+            onClick={() => setIsAddModalOpen(true)}
+            className="hidden sm:inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-xs transition-colors shrink-0 cursor-pointer"
+          >
+            <Plus className="w-4 h-4 stroke-[2.5]" />
+            <span>New Rental Order</span>
+          </button>
+        )}
       </div>
 
       {/* Search bar + single Filter & Sort modal trigger button */}
@@ -480,13 +486,15 @@ export function RentalsView({
         </button>
 
         {/* Compact "+ Add" button — mobile only */}
-        <button
-          onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex sm:hidden items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold transition-colors shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>Add</span>
-        </button>
+        {isAdmin && (
+          <button
+            onClick={() => setIsAddModalOpen(true)}
+            className="inline-flex sm:hidden items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold transition-colors shrink-0 cursor-pointer"
+          >
+            <Plus className="w-4 h-4 stroke-[2.5]" />
+            <span>Add</span>
+          </button>
+        )}
       </div>
 
       {/* Sub-bar: Results summary & active filter indicators */}
@@ -574,13 +582,15 @@ export function RentalsView({
           <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
             Get started by creating your first rental agreement for a customer.
           </p>
-          <button
-            onClick={() => setIsAddModalOpen(true)}
-            className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold rounded-xl transition-all shadow-xs cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            New Rental Order
-          </button>
+          {isAdmin && (
+            <button
+              onClick={() => setIsAddModalOpen(true)}
+              className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold rounded-xl transition-all shadow-xs cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              New Rental Order
+            </button>
+          )}
         </div>
       ) : filteredAndSortedOrders.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center shadow-2xs">
@@ -609,6 +619,7 @@ export function RentalsView({
           onEditClick={(ord) => setOrderToEdit(ord)}
           sortBy={sortBy}
           onSortChange={(newSort) => setSortBy(newSort)}
+          canManage={isAdmin}
         />
       )}
 
@@ -627,6 +638,7 @@ export function RentalsView({
             setSelectedOrderForDetails(null);
             setOrderToEdit(ord);
           }}
+          canManage={isAdmin}
         />
       )}
 

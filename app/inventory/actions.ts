@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { inventory, type InventoryItem, generators } from "@/lib/db/schema";
 import { desc, asc, ilike, or, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { requireActionSession } from "@/lib/session";
 
 export interface CreateInventoryInput {
   partNumber: string;
@@ -149,6 +150,10 @@ export async function createInventoryItem(
   data: CreateInventoryInput
 ): Promise<{ success: boolean; data?: InventoryItem; error?: string }> {
   try {
+    const auth = await requireActionSession(["admin"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     const partNumber = data.partNumber.trim().toUpperCase();
     const partName = data.partName.trim();
     const model = data.model?.trim() || null;
@@ -219,6 +224,10 @@ export async function updateInventoryItem(
   data: Partial<CreateInventoryInput>
 ): Promise<{ success: boolean; data?: InventoryItem; error?: string }> {
   try {
+    const auth = await requireActionSession(["admin"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     const updateValues: Partial<InventoryItem> = {
       updatedAt: new Date(),
     };
@@ -289,6 +298,10 @@ export async function deleteInventoryItem(
   id: number
 ): Promise<{ success: boolean; data?: { id: number }; error?: string }> {
   try {
+    const auth = await requireActionSession(["admin"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     await db.delete(inventory).where(eq(inventory.id, id));
     revalidatePath("/inventory");
     revalidatePath("/");

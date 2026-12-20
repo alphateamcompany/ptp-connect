@@ -6,6 +6,7 @@ import { asc, ilike, or, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { CACHE_TAGS, invalidateTags } from "@/lib/cache-tags";
 import { getCachedCustomers } from "@/lib/data-cache";
+import { requireActionSession } from "@/lib/session";
 
 export interface CreateCustomerInput {
   customerName: string;
@@ -25,6 +26,10 @@ export interface CreateCustomerInput {
 
 export async function getCustomers(search?: string) {
   try {
+    const auth = await requireActionSession(["admin", "manager"]);
+    if (auth.error) {
+      return { success: false, error: auth.error, data: [] as Customer[] };
+    }
     if (!search || search.trim() === "") {
       const items = await getCachedCustomers();
       return { success: true, data: items };
@@ -57,6 +62,10 @@ export async function getCustomers(search?: string) {
 
 export async function createCustomer(data: CreateCustomerInput) {
   try {
+    const auth = await requireActionSession(["admin", "manager"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     const customerName = data.customerName?.trim() || data.companyName?.trim();
     const companyName = data.companyName?.trim() || data.customerName?.trim();
 
@@ -116,6 +125,10 @@ export async function updateCustomer(
   data: Partial<CreateCustomerInput>
 ) {
   try {
+    const auth = await requireActionSession(["admin", "manager"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     const updateValues: Partial<Customer> = {
       updatedAt: new Date(),
     };
@@ -192,6 +205,10 @@ export async function updateCustomer(
 
 export async function deleteCustomer(id: number) {
   try {
+    const auth = await requireActionSession(["admin", "manager"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     await db.delete(customers).where(eq(customers.id, id));
     invalidateTags(CACHE_TAGS.customers);
     revalidatePath("/customers");

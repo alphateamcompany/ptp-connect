@@ -18,6 +18,7 @@ import { revalidatePath } from "next/cache";
 import { syncGeneratorStatusesWithRentals } from "@/lib/sync-generators";
 import { CACHE_TAGS, invalidateTags } from "@/lib/cache-tags";
 import { getCachedRentalOrders, getCachedRentalFormDataOptions } from "@/lib/data-cache";
+import { requireActionSession } from "@/lib/session";
 
 export interface CreateRentalOrderInput {
   orderNumber?: string;
@@ -175,6 +176,10 @@ export async function getRentalOrders(search?: string) {
 
 export async function createRentalOrder(data: CreateRentalOrderInput) {
   try {
+    const auth = await requireActionSession(["admin", "manager"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     if (!data.customerName?.trim()) {
       return { success: false, error: "Customer is required" };
     }
@@ -324,6 +329,10 @@ export async function updateRentalOrder(
   data: Partial<CreateRentalOrderInput>
 ) {
   try {
+    const auth = await requireActionSession(["admin", "manager"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     const [currentOrder] = await db
       .select()
       .from(rentalOrders)
@@ -495,6 +504,10 @@ export async function updateRentalOrder(
 
 export async function markRentalOrderCompleted(id: number) {
   try {
+    const auth = await requireActionSession(["admin", "manager"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     const [order] = await db
       .update(rentalOrders)
       .set({
@@ -525,6 +538,10 @@ export async function markRentalOrderCompleted(id: number) {
 
 export async function deleteRentalOrder(id: number) {
   try {
+    const auth = await requireActionSession(["admin", "manager"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     const [deletedOrder] = await db
       .delete(rentalOrders)
       .where(eq(rentalOrders.id, id))

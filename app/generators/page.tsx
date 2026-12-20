@@ -2,10 +2,12 @@ import { type Generator, type RentalOrder } from "@/lib/db/schema";
 import { GeneratorsView } from "@/components/generators/generators-view";
 import { getCachedGeneratorsWithLocations, getCachedRentalOrders } from "@/lib/data-cache";
 import { buildGeneratorOrderHistoryMap } from "@/lib/sync-generators";
+import { requireSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function GeneratorsPage() {
+  const session = await requireSession();
   let initialGenerators: Generator[] = [];
   let orderHistoryByGeneratorId: Record<number, RentalOrder[]> = {};
 
@@ -24,6 +26,7 @@ export default async function GeneratorsPage() {
     <GeneratorsView
       initialGenerators={initialGenerators}
       orderHistoryByGeneratorId={orderHistoryByGeneratorId}
+      userRole={session.role}
     />
   );
 }

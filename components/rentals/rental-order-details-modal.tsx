@@ -19,6 +19,7 @@ interface RentalOrderDetailsModalProps {
   onMarkCompleted: (id: number) => Promise<void>;
   onDeleteClick: (order: RentalOrder) => void;
   onEditClick?: (order: RentalOrder) => void;
+  canManage?: boolean;
 }
 
 function formatDate(dateStr: string): string {
@@ -76,6 +77,7 @@ export function RentalOrderDetailsModal({
   onMarkCompleted,
   onDeleteClick,
   onEditClick,
+  canManage = true,
 }: RentalOrderDetailsModalProps) {
   const [isCompleting, setIsCompleting] = useState(false);
 
@@ -97,6 +99,7 @@ export function RentalOrderDetailsModal({
         onMarkCompleted={onMarkCompleted}
         onDeleteClick={onDeleteClick}
         onEditClick={onEditClick}
+        canManage={canManage}
       />
     </SidePanel>
   );
@@ -110,6 +113,7 @@ function RentalOrderDetailsContent({
   onMarkCompleted,
   onDeleteClick,
   onEditClick,
+  canManage = true,
 }: Omit<RentalOrderDetailsModalProps, "isOpen" | "order"> & {
   order: RentalOrder;
   isCompleting: boolean;
@@ -475,17 +479,23 @@ function RentalOrderDetailsContent({
 
         {/* Footer Actions */}
         <div className="px-6 sm:px-7 py-4 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between gap-3 shrink-0 print:hidden">
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onDeleteClick(order);
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 border border-rose-200/80 text-xs font-semibold transition-colors cursor-pointer"
-          >
-            <Trash2 className="w-4 h-4" />
-            <span>Delete Order</span>
-          </button>
+          {canManage ? (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onDeleteClick(order);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 border border-rose-200/80 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>Delete Order</span>
+            </button>
+          ) : (
+            <span className="text-xs font-medium text-slate-400">
+              View-only access
+            </span>
+          )}
 
           <div className="flex items-center gap-2">
             <button
@@ -497,7 +507,7 @@ function RentalOrderDetailsContent({
               <Printer className="w-3.5 h-3.5 text-slate-500" />
               <span>Print</span>
             </button>
-            {onEditClick && (
+            {canManage && onEditClick && (
               <button
                 type="button"
                 onClick={() => {
@@ -510,7 +520,7 @@ function RentalOrderDetailsContent({
                 <span>Edit Order</span>
               </button>
             )}
-            {isActive && (
+            {canManage && isActive && (
               <button
                 type="button"
                 onClick={handleComplete}

@@ -11,6 +11,7 @@ import { desc, ilike, or, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { CACHE_TAGS, invalidateTags } from "@/lib/cache-tags";
 import { getCachedSiteLogs, getCachedRentalOrdersForMonitoring } from "@/lib/data-cache";
+import { requireActionSession } from "@/lib/session";
 
 export interface CreateSiteLogInput {
   orderId?: number | null;
@@ -30,6 +31,10 @@ export interface CreateSiteLogInput {
 
 export async function getSiteLogs(search?: string) {
   try {
+    const auth = await requireActionSession();
+    if (auth.error) {
+      return { success: false, error: auth.error, data: [] as SiteLog[] };
+    }
     if (!search || search.trim() === "") {
       const items = await getCachedSiteLogs();
       return { success: true, data: items };
@@ -62,6 +67,10 @@ export async function getSiteLogs(search?: string) {
 
 export async function getRentalOrdersForMonitoring() {
   try {
+    const auth = await requireActionSession();
+    if (auth.error) {
+      return { success: false, error: auth.error, data: [] as RentalOrder[] };
+    }
     const orders = await getCachedRentalOrdersForMonitoring();
     return { success: true, data: orders };
   } catch (error) {
@@ -76,6 +85,10 @@ export async function getRentalOrdersForMonitoring() {
 
 export async function createSiteLog(data: CreateSiteLogInput) {
   try {
+    const auth = await requireActionSession();
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     if (!data.orderNumber?.trim()) {
       return { success: false, error: "Rental order is required" };
     }
@@ -131,6 +144,10 @@ export async function deleteSiteLog(
   id: number
 ): Promise<{ success: boolean; data?: SiteLog | { id: number }; error?: string }> {
   try {
+    const auth = await requireActionSession(["admin", "manager"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     const [deleted] = await db
       .delete(siteLogs)
       .where(eq(siteLogs.id, id))

@@ -1,5 +1,6 @@
 import { getRentalOrders, getFormDataOptions } from "./actions";
 import { RentalsView } from "@/components/rentals/rentals-view";
+import { requireSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +9,7 @@ export default async function RentalsPage({
 }: {
   searchParams?: Promise<{ search?: string | string[] }>;
 }) {
+  const session = await requireSession();
   const [ordersRes, options, resolvedParams] = await Promise.all([
     getRentalOrders(),
     getFormDataOptions(),
@@ -24,6 +26,7 @@ export default async function RentalsPage({
       customers={options.customers}
       generators={options.generators}
       initialSearch={initialSearch}
+      userRole={session.role}
     />
   );
 }

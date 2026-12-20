@@ -24,6 +24,7 @@ interface GeneratorDetailsModalProps {
   onClose: () => void;
   onEdit: (generator: Generator) => void;
   onDelete: (id: number) => Promise<void>;
+  canManage?: boolean;
 }
 
 export function GeneratorDetailsModal({
@@ -34,6 +35,7 @@ export function GeneratorDetailsModal({
   onClose,
   onEdit,
   onDelete,
+  canManage = true,
 }: GeneratorDetailsModalProps) {
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -57,6 +59,7 @@ export function GeneratorDetailsModal({
         onClose={onClose}
         onEdit={onEdit}
         onDelete={onDelete}
+        canManage={canManage}
       />
     </SidePanel>
   );
@@ -71,6 +74,7 @@ function GeneratorDetailsContent({
   onClose,
   onEdit,
   onDelete,
+  canManage = true,
 }: Omit<GeneratorDetailsModalProps, "isOpen" | "generator" | "orders" | "initialTab"> & {
   generator: Generator;
   orders: RentalOrder[];
@@ -544,16 +548,22 @@ function GeneratorDetailsContent({
 
         {/* Panel Footer with Actions: Close, Delete, and EDIT */}
         <div className="flex items-center justify-between px-6 sm:px-7 py-4 bg-slate-50/70 border-t border-slate-100 shrink-0">
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={isDeleting}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <Trash2 className="w-4 h-4" aria-hidden="true" />
-            <span className="sm:hidden">Delete</span>
-            <span className="hidden sm:inline">Delete Generator</span>
-          </button>
+          {canManage ? (
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={isDeleting}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
+              <span className="sm:hidden">Delete</span>
+              <span className="hidden sm:inline">Delete Generator</span>
+            </button>
+          ) : (
+            <span className="text-xs font-medium text-slate-400">
+              View-only access
+            </span>
+          )}
 
           <div className="flex items-center gap-2.5">
             {generator.driveLink && (
@@ -575,18 +585,20 @@ function GeneratorDetailsContent({
             >
               Close
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                onEdit(generator);
-              }}
-              disabled={isDeleting}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
-            >
-              <Edit className="w-4 h-4" aria-hidden="true" />
-              <span className="sm:hidden">Edit</span>
-              <span className="hidden sm:inline">Edit Generator</span>
-            </button>
+            {canManage && (
+              <button
+                type="button"
+                onClick={() => {
+                  onEdit(generator);
+                }}
+                disabled={isDeleting}
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Edit className="w-4 h-4" aria-hidden="true" />
+                <span className="sm:hidden">Edit</span>
+                <span className="hidden sm:inline">Edit Generator</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

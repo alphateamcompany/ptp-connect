@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { FinanceView } from "@/components/finance/finance-view";
 import {
   getInvoices,
@@ -5,10 +6,15 @@ import {
   getExpenses,
   getFinanceFormDataOptions,
 } from "./actions";
+import { requireSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function FinancePage() {
+  await requireSession(["admin"]);
+  if (process.env.NODE_ENV === "production") {
+    redirect("/generators");
+  }
   const [invoices, payments, expenses, formData] = await Promise.all([
     getInvoices(),
     getPayments(),

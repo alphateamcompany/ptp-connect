@@ -2,20 +2,12 @@
 
 import React, { useState, useMemo } from "react";
 import {
-  CreditCard,
-  TrendingDown,
-  TrendingUp,
   Search,
   Plus,
   CheckCircle2,
   X,
-  Receipt,
-  Users,
-  AlertCircle,
-  Clock,
   ChevronDown,
   ArrowUpDown,
-  RotateCcw,
 } from "lucide-react";
 import {
   Invoice,
@@ -25,7 +17,6 @@ import {
   Customer,
   Generator,
 } from "@/lib/db/schema";
-import { Card } from "@/components/ui/card";
 import {
   createInvoice,
   recordPayment,
@@ -408,14 +399,16 @@ export function FinanceView({
     <div className="p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto space-y-6">
       {/* Toast Notification */}
       {notification && (
-        <div className="fixed top-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 bg-[#083a60] text-white text-sm font-medium rounded-xl shadow-lg animate-in slide-in-from-top-2 duration-200">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+        <div className="fixed top-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 bg-[#083a60] text-white text-sm font-medium rounded-lg shadow-lg animate-in slide-in-from-top-2 duration-200">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
           <span>{notification}</span>
           <button
+            type="button"
             onClick={() => setNotification(null)}
-            className="ml-2 text-white/70 hover:text-white"
+            className="ml-2 text-white/70 hover:text-white cursor-pointer"
+            aria-label="Dismiss notification"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       )}
@@ -423,191 +416,164 @@ export function FinanceView({
       {/* Header & Quick Action Buttons */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
+          <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 block mb-1">
+            Treasury, Billing &amp; Ledger
+          </span>
           <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900">
             Finance &amp; Accounts
           </h1>
-          <p className="text-sm font-medium text-slate-500 mt-1">
-            Revenue tracking, tax billing, collections, and operational expenses
+          <p className="text-sm font-normal text-slate-500 mt-1">
+            Tax invoicing, collections ledger, operational expenses, and receivable aging
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Create Invoice */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Log Expense */}
           <button
-            onClick={() => {
-              setPreselectedCustomerForInv(null);
-              setIsCreateInvoiceOpen(true);
-            }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold rounded-xl transition-all shadow-xs cursor-pointer"
+            type="button"
+            onClick={() => setIsLogExpenseOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-sm font-semibold rounded-lg transition-colors shadow-2xs cursor-pointer"
           >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>Create Invoice</span>
+            <Plus className="w-4 h-4 text-slate-500" aria-hidden="true" />
+            <span>Log Expense</span>
           </button>
 
           {/* Record Payment */}
           <button
+            type="button"
             onClick={() => {
               setPreselectedInvoiceForPay(null);
               setPreselectedCustomerForPay(null);
               setIsRecordPaymentOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold rounded-xl transition-all shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-sm font-semibold rounded-lg transition-colors shadow-2xs cursor-pointer"
           >
-            <CreditCard className="w-4 h-4" />
+            <Plus className="w-4 h-4 text-slate-500" aria-hidden="true" />
             <span>Record Payment</span>
           </button>
 
-          {/* Log Expense */}
+          {/* Create Invoice */}
           <button
-            onClick={() => setIsLogExpenseOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-xl transition-all shadow-xs cursor-pointer"
+            type="button"
+            onClick={() => {
+              setPreselectedCustomerForInv(null);
+              setIsCreateInvoiceOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold rounded-lg transition-colors shadow-2xs cursor-pointer"
           >
-            <TrendingDown className="w-4 h-4" />
-            <span>Log Expense</span>
+            <Plus className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
+            <span>Create Invoice</span>
           </button>
         </div>
       </div>
 
-      {/* Executive Financial KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        {/* Total Billed / Revenue */}
-        <Card className="relative overflow-hidden bg-white border border-slate-100 shadow-sm rounded-2xl py-5 pl-6 pr-4">
-          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#0284c7]" />
-          <div className="flex items-start justify-between">
-            <div className="flex flex-col">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                TOTAL BILLED
-              </span>
-              <span className="text-2xl font-bold text-slate-900 mt-2">
-                {formatINR(stats.totalRevenue)}
-              </span>
-              <span className="text-xs text-slate-500 mt-1">
-                {invoices.length} Tax Invoices
-              </span>
-            </div>
-            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-blue-50 text-[#083a60] shadow-2xs shrink-0">
-              <Receipt className="w-5 h-5" />
-            </div>
+      {/* Executive Financial KPI Strip */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 lg:divide-x divide-slate-200">
+          {/* Total Billed / Revenue */}
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Total Billed
+            </span>
+            <span className="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
+              {formatINR(stats.totalRevenue)}
+            </span>
+            <span className="text-xs text-slate-500 mt-1 tabular-nums">
+              {invoices.length} Tax {invoices.length === 1 ? "Invoice" : "Invoices"}
+            </span>
           </div>
-        </Card>
 
-        {/* Collections Received */}
-        <Card className="relative overflow-hidden bg-white border border-slate-100 shadow-sm rounded-2xl py-5 pl-6 pr-4">
-          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#059669]" />
-          <div className="flex items-start justify-between">
-            <div className="flex flex-col">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                COLLECTED
-              </span>
-              <span className="text-2xl font-bold text-emerald-700 mt-2">
-                {formatINR(stats.totalCollected)}
-              </span>
-              <span className="text-xs text-emerald-600 font-medium mt-1">
-                {stats.collectionRate}% Recovery Rate
-              </span>
-            </div>
-            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 shadow-2xs shrink-0">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
+          {/* Collections Received */}
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Collected
+            </span>
+            <span className="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
+              {formatINR(stats.totalCollected)}
+            </span>
+            <span className="text-xs text-slate-500 mt-1 tabular-nums">
+              {stats.collectionRate}% recovery rate
+            </span>
           </div>
-        </Card>
 
-        {/* Outstanding Receivables */}
-        <Card className="relative overflow-hidden bg-white border border-slate-100 shadow-sm rounded-2xl py-5 pl-6 pr-4">
-          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#f59e0b]" />
-          <div className="flex items-start justify-between">
-            <div className="flex flex-col">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                RECEIVABLES
-              </span>
-              <span className="text-2xl font-bold text-slate-900 mt-2">
-                {formatINR(stats.totalOutstanding)}
-              </span>
-              <div className="flex items-center gap-1.5 mt-1">
-                {stats.overdueCount > 0 ? (
-                  <span className="text-[11px] font-bold text-rose-600 flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3" />
-                    {stats.overdueCount} Overdue
-                  </span>
-                ) : (
-                  <span className="text-xs text-slate-500">All within terms</span>
-                )}
-              </div>
-            </div>
-            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-amber-50 text-amber-700 shadow-2xs shrink-0">
-              <Clock className="w-5 h-5" />
-            </div>
+          {/* Outstanding Receivables */}
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Receivables
+            </span>
+            <span className="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
+              {formatINR(stats.totalOutstanding)}
+            </span>
+            <span
+              className={`text-xs mt-1 tabular-nums ${
+                stats.overdueCount > 0 ? "font-semibold text-rose-700" : "text-slate-500"
+              }`}
+            >
+              {stats.overdueCount > 0
+                ? `${stats.overdueCount} Overdue`
+                : "All within terms"}
+            </span>
           </div>
-        </Card>
 
-        {/* Total Expenses */}
-        <Card className="relative overflow-hidden bg-white border border-slate-100 shadow-sm rounded-2xl py-5 pl-6 pr-4">
-          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#e11d48]" />
-          <div className="flex items-start justify-between">
-            <div className="flex flex-col">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                OP. EXPENSES
-              </span>
-              <span className="text-2xl font-bold text-slate-900 mt-2">
-                {formatINR(stats.totalExpenses)}
-              </span>
-              <span className="text-xs text-slate-500 mt-1">
-                Fuel, Spares, Logistics
-              </span>
-            </div>
-            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-rose-50 text-rose-700 shadow-2xs shrink-0">
-              <TrendingDown className="w-5 h-5" />
-            </div>
+          {/* Total Expenses */}
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Op. Expenses
+            </span>
+            <span className="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
+              {formatINR(stats.totalExpenses)}
+            </span>
+            <span className="text-xs text-slate-500 mt-1">
+              Fuel, spares, logistics
+            </span>
           </div>
-        </Card>
 
-        {/* Net Operating Margin */}
-        <Card className="relative overflow-hidden bg-white border border-slate-100 shadow-sm rounded-2xl py-5 pl-6 pr-4">
-          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#4f46e5]" />
-          <div className="flex items-start justify-between">
-            <div className="flex flex-col">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                NET CASH FLOW
-              </span>
-              <span
-                className={`text-2xl font-bold mt-2 ${
-                  stats.netProfit >= 0 ? "text-slate-900" : "text-rose-600"
-                }`}
-              >
-                {formatINR(stats.netProfit)}
-              </span>
-              <span className="text-xs text-indigo-600 font-medium mt-1">
-                Collected vs Outflow
-              </span>
-            </div>
-            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 shadow-2xs shrink-0">
-              <TrendingUp className="w-5 h-5" />
-            </div>
+          {/* Net Cash Flow */}
+          <div className="p-5 flex flex-col justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Net Cash Flow
+            </span>
+            <span
+              className={`text-2xl font-bold mt-1.5 tabular-nums ${
+                stats.netProfit >= 0 ? "text-slate-900" : "text-rose-700"
+              }`}
+            >
+              {formatINR(stats.netProfit)}
+            </span>
+            <span className="text-xs text-slate-500 mt-1">
+              Collected vs outflow
+            </span>
           </div>
-        </Card>
+        </div>
       </div>
 
-      {/* Navigation Sub-Tabs (Top Row) */}
-      <div className="border-b border-slate-200/80 pb-3">
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100/90 rounded-xl w-fit max-w-full overflow-x-auto">
+      {/* Navigation Sub-Tabs */}
+      <div className="border-b border-slate-200 pb-3">
+        <div
+          role="tablist"
+          aria-label="Finance ledger sections"
+          className="flex items-center gap-1 p-1 bg-slate-100 border border-slate-200 rounded-lg w-fit max-w-full overflow-x-auto"
+        >
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "invoices"}
             onClick={() => {
               setActiveTab("invoices");
               setSearchQuery("");
             }}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
               activeTab === "invoices"
-                ? "bg-white text-[#083a60] shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-slate-900 shadow-2xs border border-slate-200/80"
+                : "text-slate-600 hover:text-slate-900 border border-transparent"
             }`}
           >
-            <Receipt className="w-3.5 h-3.5" />
             <span>Invoices &amp; Billing</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+              className={`px-1.5 py-0.5 rounded text-[10px] font-semibold tabular-nums ${
                 activeTab === "invoices"
                   ? "bg-[#083a60] text-white"
-                  : "bg-slate-200 text-slate-700"
+                  : "bg-slate-200/80 text-slate-700"
               }`}
             >
               {invoices.length}
@@ -615,23 +581,25 @@ export function FinanceView({
           </button>
 
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "payments"}
             onClick={() => {
               setActiveTab("payments");
               setSearchQuery("");
             }}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
               activeTab === "payments"
-                ? "bg-white text-emerald-800 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-slate-900 shadow-2xs border border-slate-200/80"
+                : "text-slate-600 hover:text-slate-900 border border-transparent"
             }`}
           >
-            <CreditCard className="w-3.5 h-3.5" />
             <span>Payments &amp; Collections</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+              className={`px-1.5 py-0.5 rounded text-[10px] font-semibold tabular-nums ${
                 activeTab === "payments"
-                  ? "bg-emerald-700 text-white"
-                  : "bg-slate-200 text-slate-700"
+                  ? "bg-[#083a60] text-white"
+                  : "bg-slate-200/80 text-slate-700"
               }`}
             >
               {payments.length}
@@ -639,23 +607,25 @@ export function FinanceView({
           </button>
 
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "expenses"}
             onClick={() => {
               setActiveTab("expenses");
               setSearchQuery("");
             }}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
               activeTab === "expenses"
-                ? "bg-white text-rose-800 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-slate-900 shadow-2xs border border-slate-200/80"
+                : "text-slate-600 hover:text-slate-900 border border-transparent"
             }`}
           >
-            <TrendingDown className="w-3.5 h-3.5" />
             <span>Expenses &amp; Outflow</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+              className={`px-1.5 py-0.5 rounded text-[10px] font-semibold tabular-nums ${
                 activeTab === "expenses"
-                  ? "bg-rose-700 text-white"
-                  : "bg-slate-200 text-slate-700"
+                  ? "bg-[#083a60] text-white"
+                  : "bg-slate-200/80 text-slate-700"
               }`}
             >
               {expenses.length}
@@ -663,23 +633,25 @@ export function FinanceView({
           </button>
 
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "customers"}
             onClick={() => {
               setActiveTab("customers");
               setSearchQuery("");
             }}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
               activeTab === "customers"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-slate-900 shadow-2xs border border-slate-200/80"
+                : "text-slate-600 hover:text-slate-900 border border-transparent"
             }`}
           >
-            <Users className="w-3.5 h-3.5" />
             <span>Customer Aging &amp; Balances</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+              className={`px-1.5 py-0.5 rounded text-[10px] font-semibold tabular-nums ${
                 activeTab === "customers"
-                  ? "bg-slate-800 text-white"
-                  : "bg-slate-200 text-slate-700"
+                  ? "bg-[#083a60] text-white"
+                  : "bg-slate-200/80 text-slate-700"
               }`}
             >
               {customers.length}
@@ -692,7 +664,7 @@ export function FinanceView({
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         {/* Search input with clear button */}
         <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
           <input
             type="text"
             value={searchQuery}
@@ -706,14 +678,16 @@ export function FinanceView({
                 ? "Search expenses (e.g. EXP-0001, Diesel)..."
                 : "Search customers (e.g. Acme Infra, Rahul)..."
             }
-            className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs"
+            className="w-full pl-10 pr-9 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery("")}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
+              aria-label="Clear search"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -725,7 +699,7 @@ export function FinanceView({
               <select
                 value={invoiceStatusFilter}
                 onChange={(e) => setInvoiceStatusFilter(e.target.value)}
-                className="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
+                className="w-full pl-3.5 pr-9 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-sm font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
               >
                 <option value="All">All Statuses</option>
                 <option value="Paid">Paid</option>
@@ -739,7 +713,7 @@ export function FinanceView({
               <select
                 value={paymentModeFilter}
                 onChange={(e) => setPaymentModeFilter(e.target.value)}
-                className="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
+                className="w-full pl-3.5 pr-9 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-sm font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
               >
                 <option value="All">All Payment Modes</option>
                 <option value="Bank Transfer / NEFT">Bank Transfer / NEFT</option>
@@ -753,7 +727,7 @@ export function FinanceView({
               <select
                 value={expenseCategoryFilter}
                 onChange={(e) => setExpenseCategoryFilter(e.target.value)}
-                className="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
+                className="w-full pl-3.5 pr-9 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-sm font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
               >
                 <option value="All">All Categories</option>
                 <option value="Diesel / Fuel">Diesel / Fuel</option>
@@ -769,7 +743,7 @@ export function FinanceView({
               <select
                 value={customerStatusFilter}
                 onChange={(e) => setCustomerStatusFilter(e.target.value)}
-                className="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
+                className="w-full pl-3.5 pr-9 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-sm font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
               >
                 <option value="All">All Accounts</option>
                 <option value="Has Due">Has Balance Due</option>
@@ -779,7 +753,7 @@ export function FinanceView({
             )}
 
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
-              <ChevronDown className="w-4 h-4" />
+              <ChevronDown className="w-4 h-4" aria-hidden="true" />
             </div>
           </div>
         </div>
@@ -791,7 +765,7 @@ export function FinanceView({
               <select
                 value={invoiceSort}
                 onChange={(e) => setInvoiceSort(e.target.value as InvoiceSortOption)}
-                className="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
+                className="w-full pl-3.5 pr-9 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-sm font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
               >
                 <option value="newest">Sort: Newest First</option>
                 <option value="oldest">Sort: Oldest First</option>
@@ -805,7 +779,7 @@ export function FinanceView({
               <select
                 value={paymentSort}
                 onChange={(e) => setPaymentSort(e.target.value as PaymentSortOption)}
-                className="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
+                className="w-full pl-3.5 pr-9 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-sm font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
               >
                 <option value="newest">Sort: Newest First</option>
                 <option value="oldest">Sort: Oldest First</option>
@@ -818,7 +792,7 @@ export function FinanceView({
               <select
                 value={expenseSort}
                 onChange={(e) => setExpenseSort(e.target.value as ExpenseSortOption)}
-                className="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
+                className="w-full pl-3.5 pr-9 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-sm font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
               >
                 <option value="newest">Sort: Newest First</option>
                 <option value="oldest">Sort: Oldest First</option>
@@ -831,7 +805,7 @@ export function FinanceView({
               <select
                 value={customerSort}
                 onChange={(e) => setCustomerSort(e.target.value as CustomerSortOption)}
-                className="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
+                className="w-full pl-3.5 pr-9 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-sm font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs cursor-pointer"
               >
                 <option value="highest_due">Sort: Highest Due</option>
                 <option value="most_billed">Sort: Most Billed</option>
@@ -841,7 +815,7 @@ export function FinanceView({
             )}
 
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
-              <ArrowUpDown className="w-3.5 h-3.5" />
+              <ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />
             </div>
           </div>
         </div>
@@ -849,12 +823,12 @@ export function FinanceView({
         {/* Reset Filters Button */}
         {hasActiveFilters && (
           <button
+            type="button"
             onClick={handleResetFilters}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center px-3.5 py-2.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer shrink-0"
             title="Reset Search, Filter & Sort"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
-            <span>Reset</span>
+            Reset
           </button>
         )}
       </div>

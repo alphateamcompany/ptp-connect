@@ -18,6 +18,7 @@ import {
 import { desc, ilike, or, eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { CACHE_TAGS, invalidateTags } from "@/lib/cache-tags";
+import { requireActionSession } from "@/lib/session";
 
 export interface CreateInvoiceInput {
   orderId?: number | null;
@@ -344,6 +345,10 @@ export async function createInvoice(
   data: CreateInvoiceInput
 ): Promise<{ success: boolean; data?: Invoice; error?: string }> {
   try {
+    const auth = await requireActionSession(["admin"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     if (!data.customerName?.trim()) {
       return { success: false, error: "Customer Name is required" };
     }
@@ -435,6 +440,10 @@ export async function recordPayment(
   data: RecordPaymentInput
 ): Promise<{ success: boolean; data?: Payment; error?: string }> {
   try {
+    const auth = await requireActionSession(["admin"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     const amount = Math.max(0, parseFloat(String(data.amount || 0)));
     if (amount <= 0) {
       return { success: false, error: "Payment amount must be greater than zero." };
@@ -538,6 +547,10 @@ export async function createExpense(
   data: CreateExpenseInput
 ): Promise<{ success: boolean; data?: Expense; error?: string }> {
   try {
+    const auth = await requireActionSession(["admin"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     const amount = Math.max(0, parseFloat(String(data.amount || 0)));
     if (amount <= 0) {
       return { success: false, error: "Expense amount must be greater than zero." };
@@ -585,6 +598,10 @@ export async function deleteInvoice(
   id: number
 ): Promise<{ success: boolean; data?: { id: number }; error?: string }> {
   try {
+    const auth = await requireActionSession(["admin"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     await db.delete(invoices).where(eq(invoices.id, id));
     invalidateTags(CACHE_TAGS.customers);
     revalidatePath("/finance");
@@ -604,6 +621,10 @@ export async function deletePayment(
   id: number
 ): Promise<{ success: boolean; data?: { id: number }; error?: string }> {
   try {
+    const auth = await requireActionSession(["admin"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     await db.delete(payments).where(eq(payments.id, id));
     revalidatePath("/finance");
     revalidatePath("/");
@@ -621,6 +642,10 @@ export async function deleteExpense(
   id: number
 ): Promise<{ success: boolean; data?: { id: number }; error?: string }> {
   try {
+    const auth = await requireActionSession(["admin"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     await db.delete(expenses).where(eq(expenses.id, id));
     revalidatePath("/finance");
     revalidatePath("/");

@@ -10,6 +10,7 @@ import {
 } from "@/lib/sync-generators";
 import { CACHE_TAGS, invalidateTags } from "@/lib/cache-tags";
 import { getCachedGeneratorsWithLocations } from "@/lib/data-cache";
+import { requireActionSession } from "@/lib/session";
 
 export interface CreateGeneratorInput {
   generatorId: string;
@@ -41,6 +42,10 @@ export interface CreateGeneratorInput {
 
 export async function getGenerators(search?: string, status?: string) {
   try {
+    const auth = await requireActionSession();
+    if (auth.error) {
+      return { success: false, error: auth.error, data: [] };
+    }
     if ((!search || search.trim() === "") && (!status || status === "All Status" || status === "all")) {
       const data = await getCachedGeneratorsWithLocations();
       return { success: true, data };
@@ -96,6 +101,10 @@ export async function getGenerators(search?: string, status?: string) {
 
 export async function createGenerator(data: CreateGeneratorInput) {
   try {
+    const auth = await requireActionSession(["admin", "manager"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     if (!data.generatorId?.trim()) {
       return { success: false, error: "Generator ID is required" };
     }
@@ -184,6 +193,10 @@ export async function createGenerator(data: CreateGeneratorInput) {
 
 export async function deleteGenerator(id: number) {
   try {
+    const auth = await requireActionSession(["admin", "manager"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     await db.delete(generators).where(eq(generators.id, id));
     invalidateTags(CACHE_TAGS.generators);
     revalidatePath("/generators");
@@ -201,6 +214,10 @@ export async function updateGenerator(
   data: Partial<CreateGeneratorInput>
 ) {
   try {
+    const auth = await requireActionSession(["admin", "manager"]);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
     const updateValues: Record<string, unknown> = {
       updatedAt: new Date(),
     };
@@ -328,6 +345,10 @@ export async function updateGenerator(
 
 export async function getNextSuggestedGeneratorId() {
   try {
+    const auth = await requireActionSession(["admin", "manager"]);
+    if (auth.error) {
+      return "GEN-0001";
+    }
     const list = await db
       .select({ generatorId: generators.generatorId })
       .from(generators);

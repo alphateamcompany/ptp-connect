@@ -3,16 +3,7 @@
 import React, { useState, useEffect } from "react";
 import {
   X,
-  Calendar,
-  Clock,
   Loader2,
-  Building,
-  MapPin,
-  Cpu,
-  Truck,
-  RotateCcw,
-  User,
-  Hash,
 } from "lucide-react";
 import { ReturnRecord } from "@/lib/db/schema";
 import { CreateReturnInput } from "@/app/returns/actions";
@@ -22,34 +13,6 @@ interface EditReturnModalProps {
   onClose: () => void;
   record: ReturnRecord | null;
   onSubmit: (id: number, data: Partial<CreateReturnInput>) => Promise<{ success: boolean; error?: string }>;
-}
-
-function formatDateToDisplay(date: Date): string {
-  const day = String(date.getDate()).padStart(2, "0");
-  const months = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-  ];
-  const month = months[date.getMonth()];
-  const year = date.getFullYear();
-  return `${day} ${month} ${year}`;
-}
-
-function formatDateToIso(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function parseDateToDisplay(isoStr: string): string {
-  if (!isoStr) return "";
-  const parts = isoStr.split("-");
-  if (parts.length === 3) {
-    const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-    if (!isNaN(d.getTime())) return formatDateToDisplay(d);
-  }
-  return isoStr;
 }
 
 export function EditReturnModal({
@@ -85,8 +48,10 @@ export function EditReturnModal({
   const [notes, setNotes] = useState(record?.notes || "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [prevRecord, setPrevRecord] = useState<ReturnRecord | null>(record);
 
-  useEffect(() => {
+  if (prevRecord !== record) {
+    setPrevRecord(record);
     if (record) {
       setOrderNumber(record.orderNumber || "");
       setGeneratorCode(record.generatorCode || "");
@@ -109,7 +74,7 @@ export function EditReturnModal({
       setReturnVehicleNumber(record.returnVehicleNumber || "");
       setNotes(record.notes || "");
     }
-  }, [record]);
+  }
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -185,287 +150,292 @@ export function EditReturnModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-150 overflow-y-auto">
-      <div className="bg-white w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-100 max-h-[92vh] flex flex-col my-auto animate-in zoom-in-95 duration-150 overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150 overflow-y-auto"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !loading) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="edit-transport-title"
+    >
+      <div className="bg-white w-full max-w-3xl rounded-xl shadow-2xl border border-slate-200 max-h-[92vh] flex flex-col my-auto animate-in zoom-in-95 duration-150 overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#083a60] text-white flex items-center justify-center shadow-xs">
-              <Truck className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
-                Edit Transport Record
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Update dispatch and return details for {record.orderNumber}
-              </p>
-            </div>
+        <div className="flex items-start justify-between gap-4 px-6 sm:px-7 pt-5 pb-4 border-b border-slate-200 bg-white shrink-0">
+          <div className="min-w-0">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 block mb-1">
+              Logistics &amp; Fleet Movement
+            </span>
+            <h2
+              id="edit-transport-title"
+              className="text-lg font-bold text-slate-900 tracking-tight"
+            >
+              Edit Transport Record
+            </h2>
+            <p className="text-xs font-medium text-slate-500 mt-0.5 tabular-nums">
+              Update dispatch and return details for{" "}
+              <span className="font-mono font-semibold text-slate-700">{record.orderNumber}</span>
+            </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
             disabled={loading}
-            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-50 cursor-pointer shrink-0"
             aria-label="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-6 overflow-y-auto flex-1 text-sm">
-          {error && (
-            <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-xl flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {/* Section: Equipment & Order Information */}
-          <div className="space-y-4">
-            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-2">
-              <Cpu className="w-3.5 h-3.5 text-slate-400" />
-              Equipment &amp; Customer Information
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Rental Order No. <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={orderNumber}
-                  onChange={(e) => setOrderNumber(e.target.value)}
-                  required
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-900 font-mono"
-                />
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col flex-1 min-h-0 overflow-hidden text-sm"
+        >
+          <div className="flex-1 overflow-y-auto px-6 sm:px-7 py-6 space-y-5 bg-slate-50/40">
+            {error && (
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium rounded-lg">
+                {error}
               </div>
+            )}
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Customer Name <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
+            {/* Section: Equipment & Order Information */}
+            <div className="p-4 sm:p-5 bg-white border border-slate-200 rounded-xl space-y-4">
+              <h3 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] border-b border-slate-100 pb-2.5">
+                Equipment &amp; Customer Information
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Rental Order No. <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={orderNumber}
+                    onChange={(e) => setOrderNumber(e.target.value)}
+                    required
+                    className="w-full h-10 px-3.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-900 font-mono tabular-nums focus:outline-none focus:border-[#083a60] focus:ring-2 focus:ring-[#083a60]/10 transition-all"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Customer Name <span className="text-rose-500">*</span>
+                  </label>
                   <input
                     type="text"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     required
-                    className="w-full h-10 px-3 pl-9 rounded-xl border border-slate-200 text-sm font-medium text-slate-900"
+                    className="w-full h-10 px-3.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#083a60] focus:ring-2 focus:ring-[#083a60]/10 transition-all"
                   />
-                  <Building className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Generator Code / Model <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={generatorCode}
+                    onChange={(e) => setGeneratorCode(e.target.value)}
+                    required
+                    className="w-full h-10 px-3.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#083a60] focus:ring-2 focus:ring-[#083a60]/10 transition-all"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Capacity (kVA)
+                  </label>
+                  <input
+                    type="text"
+                    value={generatorCapacity}
+                    onChange={(e) => setGeneratorCapacity(e.target.value)}
+                    className="w-full h-10 px-3.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#083a60] focus:ring-2 focus:ring-[#083a60]/10 transition-all"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Site Location <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={siteLocation}
+                    onChange={(e) => setSiteLocation(e.target.value)}
+                    required
+                    className="w-full h-10 px-3.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#083a60] focus:ring-2 focus:ring-[#083a60]/10 transition-all"
+                  />
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Generator Code / Model <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={generatorCode}
-                  onChange={(e) => setGeneratorCode(e.target.value)}
-                  required
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-900"
-                />
+            {/* Section: Dispatch (Start) Details */}
+            <div className="p-4 sm:p-5 bg-white border border-slate-200 rounded-xl space-y-4">
+              <h3 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] border-b border-slate-100 pb-2.5">
+                Outward Journey &mdash; Dispatch (Start)
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Start Date
+                  </label>
+                  <input
+                    type="text"
+                    value={startDateDisplay}
+                    onChange={(e) => setStartDateDisplay(e.target.value)}
+                    placeholder="e.g. 15 Oct 2026"
+                    className="w-full h-10 px-3.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-900 tabular-nums focus:outline-none focus:border-[#083a60] focus:ring-2 focus:ring-[#083a60]/10 transition-all"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Starting Hours (Meter)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={startingHours}
+                    onChange={(e) => setStartingHours(e.target.value)}
+                    placeholder="e.g. 1050"
+                    className="w-full h-10 px-3.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-900 font-mono tabular-nums focus:outline-none focus:border-[#083a60] focus:ring-2 focus:ring-[#083a60]/10 transition-all"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Capacity (kVA)
-                </label>
-                <input
-                  type="text"
-                  value={generatorCapacity}
-                  onChange={(e) => setGeneratorCapacity(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-900"
-                />
-              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Driver Name (Dispatch)
+                  </label>
+                  <input
+                    type="text"
+                    value={driverName}
+                    onChange={(e) => setDriverName(e.target.value)}
+                    placeholder="e.g. Ramesh Kumar"
+                    className="w-full h-10 px-3.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-900 focus:outline-none focus:border-[#083a60] focus:ring-2 focus:ring-[#083a60]/10 transition-all"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Site Location <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={siteLocation}
-                  onChange={(e) => setSiteLocation(e.target.value)}
-                  required
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-900"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Section: Dispatch (Start) Details */}
-          <div className="p-4.5 bg-slate-50/70 border border-slate-200/80 rounded-2xl space-y-4">
-            <div className="flex items-center gap-2 text-slate-900 font-bold text-xs uppercase tracking-wider">
-              <div className="w-6 h-6 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
-                <Truck className="w-3.5 h-3.5" />
-              </div>
-              <span>Dispatch / Outward Journey (Start)</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Start Date
-                </label>
-                <input
-                  type="text"
-                  value={startDateDisplay}
-                  onChange={(e) => setStartDateDisplay(e.target.value)}
-                  placeholder="e.g. 15 Oct 2026"
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Starting Hours (Meter)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={startingHours}
-                  onChange={(e) => setStartingHours(e.target.value)}
-                  placeholder="e.g. 1050"
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 font-mono"
-                />
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Vehicle Number (Dispatch)
+                  </label>
+                  <input
+                    type="text"
+                    value={vehicleNumber}
+                    onChange={(e) => setVehicleNumber(e.target.value.toUpperCase())}
+                    placeholder="e.g. TN-09-AB-1234"
+                    className="w-full h-10 px-3.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-900 font-mono tabular-nums focus:outline-none focus:border-[#083a60] focus:ring-2 focus:ring-[#083a60]/10 transition-all"
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Driver Name (Dispatch)
-                </label>
-                <input
-                  type="text"
-                  value={driverName}
-                  onChange={(e) => setDriverName(e.target.value)}
-                  placeholder="e.g. Ramesh Kumar"
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"
-                />
+            {/* Section: Return (Closing) Details */}
+            <div className="p-4 sm:p-5 bg-white border border-slate-200 rounded-xl space-y-4">
+              <h3 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] border-b border-slate-100 pb-2.5">
+                Inward Journey &mdash; Return (Closing)
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Closing Date
+                  </label>
+                  <input
+                    type="text"
+                    value={closingDateDisplay}
+                    onChange={(e) => setClosingDateDisplay(e.target.value)}
+                    placeholder="e.g. 20 Oct 2026"
+                    className="w-full h-10 px-3.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-900 tabular-nums focus:outline-none focus:border-[#083a60] focus:ring-2 focus:ring-[#083a60]/10 transition-all"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Closing Hours (Meter)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={closingHours}
+                    onChange={(e) => setClosingHours(e.target.value)}
+                    placeholder="e.g. 1280"
+                    className="w-full h-10 px-3.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-900 font-mono tabular-nums focus:outline-none focus:border-[#083a60] focus:ring-2 focus:ring-[#083a60]/10 transition-all"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Vehicle Number (Dispatch)
-                </label>
-                <input
-                  type="text"
-                  value={vehicleNumber}
-                  onChange={(e) => setVehicleNumber(e.target.value.toUpperCase())}
-                  placeholder="e.g. TN-09-AB-1234"
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 font-mono"
-                />
-              </div>
-            </div>
-          </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Driver Name (Return)
+                  </label>
+                  <input
+                    type="text"
+                    value={returnDriverName}
+                    onChange={(e) => setReturnDriverName(e.target.value)}
+                    placeholder="e.g. Suresh Kumar"
+                    className="w-full h-10 px-3.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-900 focus:outline-none focus:border-[#083a60] focus:ring-2 focus:ring-[#083a60]/10 transition-all"
+                  />
+                </div>
 
-          {/* Section: Return (Closing) Details */}
-          <div className="p-4.5 bg-emerald-50/40 border border-emerald-200/60 rounded-2xl space-y-4">
-            <div className="flex items-center gap-2 text-slate-900 font-bold text-xs uppercase tracking-wider">
-              <div className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                <RotateCcw className="w-3.5 h-3.5" />
-              </div>
-              <span>Return / Inward Journey (Closing)</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Closing Date
-                </label>
-                <input
-                  type="text"
-                  value={closingDateDisplay}
-                  onChange={(e) => setClosingDateDisplay(e.target.value)}
-                  placeholder="e.g. 20 Oct 2026"
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Closing Hours (Meter)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={closingHours}
-                  onChange={(e) => setClosingHours(e.target.value)}
-                  placeholder="e.g. 1280"
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 font-mono"
-                />
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Vehicle Number (Return)
+                  </label>
+                  <input
+                    type="text"
+                    value={returnVehicleNumber}
+                    onChange={(e) => setReturnVehicleNumber(e.target.value.toUpperCase())}
+                    placeholder="e.g. TN-09-CD-5678"
+                    className="w-full h-10 px-3.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-900 font-mono tabular-nums focus:outline-none focus:border-[#083a60] focus:ring-2 focus:ring-[#083a60]/10 transition-all"
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Driver Name (Return)
-                </label>
-                <input
-                  type="text"
-                  value={returnDriverName}
-                  onChange={(e) => setReturnDriverName(e.target.value)}
-                  placeholder="e.g. Suresh Kumar"
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Vehicle Number (Return)
-                </label>
-                <input
-                  type="text"
-                  value={returnVehicleNumber}
-                  onChange={(e) => setReturnVehicleNumber(e.target.value.toUpperCase())}
-                  placeholder="e.g. TN-09-CD-5678"
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 font-mono"
-                />
-              </div>
+            {/* Notes */}
+            <div className="p-4 sm:p-5 bg-white border border-slate-200 rounded-xl space-y-2">
+              <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em]">
+                Transport &amp; Handover Notes (Optional)
+              </label>
+              <textarea
+                rows={2}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="e.g. Returned in good condition, fuel topped up..."
+                className="w-full p-3 rounded-lg border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-[#083a60] focus:ring-2 focus:ring-[#083a60]/10 transition-all resize-none"
+              />
             </div>
-          </div>
-
-          {/* Notes */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Transport &amp; Handover Notes (Optional)
-            </label>
-            <textarea
-              rows={2}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. Returned in good condition, fuel topped up..."
-              className="w-full p-3 rounded-xl border border-slate-200 text-sm text-slate-900 resize-none"
-            />
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-3 px-6 sm:px-7 py-4 border-t border-slate-200 bg-white shrink-0">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+              className="px-4 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold rounded-xl shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2 bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold rounded-lg shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
             >
-              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+              {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
               <span>Save Changes</span>
             </button>
           </div>

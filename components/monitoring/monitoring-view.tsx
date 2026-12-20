@@ -7,6 +7,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { SiteLog, RentalOrder } from "@/lib/db/schema";
+import type { UserRole } from "@/lib/auth-shared";
 import { NewSiteLogModal } from "./new-site-log-modal";
 import { DeleteSiteLogModal } from "./delete-site-log-modal";
 import {
@@ -18,6 +19,7 @@ import {
 interface MonitoringViewProps {
   initialLogs: SiteLog[];
   rentalOrders: RentalOrder[];
+  userRole?: UserRole;
 }
 
 function formatDisplayDate(dateStr: string): string {
@@ -62,7 +64,9 @@ function formatDisplayDate(dateStr: string): string {
 export function MonitoringView({
   initialLogs,
   rentalOrders,
+  userRole = "admin",
 }: MonitoringViewProps) {
+  const isAdmin = userRole === "admin" || userRole === "manager";
   const [logs, setLogs] = useState<SiteLog[]>(initialLogs);
   const [prevInitial, setPrevInitial] = useState(initialLogs);
   if (prevInitial !== initialLogs) {
@@ -254,7 +258,7 @@ export function MonitoringView({
                   <th className="px-6 py-3">Hours</th>
                   <th className="px-6 py-3">Fuel +/-</th>
                   <th className="px-6 py-3">Remarks</th>
-                  <th className="px-6 py-3 text-right">Actions</th>
+                  {isAdmin && <th className="px-6 py-3 text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -303,17 +307,19 @@ export function MonitoringView({
                         </div>
                       )}
                     </td>
-                    <td className="px-6 py-3.5 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => setLogToDelete(log)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
-                        title="Delete Log"
-                        aria-label={`Delete log for ${log.orderNumber}`}
-                      >
-                        <Trash2 className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    </td>
+                    {isAdmin && (
+                      <td className="px-6 py-3.5 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setLogToDelete(log)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
+                          title="Delete Log"
+                          aria-label={`Delete log for ${log.orderNumber}`}
+                        >
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

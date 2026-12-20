@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, AlertTriangle, Loader2 } from "lucide-react";
+import { X, Loader2 } from "lucide-react";
 import { MaintenanceRecord } from "@/lib/db/schema";
 
 interface DeleteMaintenanceModalProps {
@@ -41,45 +41,50 @@ export function DeleteMaintenanceModal({
       aria-modal="true"
       aria-labelledby="delete-maintenance-title"
     >
-      <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden my-auto p-6">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
-            <div>
-              <h3
-                id="delete-maintenance-title"
-                className="text-lg font-bold text-slate-900"
-              >
-                Delete Maintenance Record
-              </h3>
-              <p className="text-xs text-slate-500 font-medium">
-                {record.generatorName} &bull; {record.serviceType}
-              </p>
-            </div>
+      <div className="relative w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
+        <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-slate-200">
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-rose-600 block mb-1">
+              Irreversible Action
+            </span>
+            <h3
+              id="delete-maintenance-title"
+              className="text-lg font-bold text-slate-900"
+            >
+              Delete Maintenance Record
+            </h3>
           </div>
-          <button
-            onClick={onClose}
-            disabled={loading}
-            className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <p className="text-sm text-slate-600 mt-4 leading-relaxed">
-          Are you sure you want to delete the maintenance record for{" "}
-          <strong className="text-slate-900">{record.generatorName}</strong> ({record.serviceType}) on{" "}
-          <strong className="text-slate-900">{record.serviceDate}</strong>? This action cannot be undone.
-        </p>
-
-        <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-slate-100">
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+            className="rounded-lg p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            aria-label="Close"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="px-6 py-5 space-y-4">
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Confirm permanent removal of this fleet maintenance log. This action cannot be undone.
+          </p>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs space-y-1">
+            <div className="font-semibold text-slate-900">
+              {record.generatorName}
+            </div>
+            <div className="text-slate-500 tabular-nums">
+              {record.serviceType} &bull; {record.serviceDate}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-3 px-6 py-4 bg-slate-50 border-t border-slate-200">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={loading}
+            className="px-4 py-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
           >
             Cancel
           </button>
@@ -87,11 +92,11 @@ export function DeleteMaintenanceModal({
             type="button"
             onClick={handleConfirm}
             disabled={loading}
-            className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold shadow-xs transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-2xs transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer"
           >
             {loading ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                 <span>Deleting...</span>
               </>
             ) : (

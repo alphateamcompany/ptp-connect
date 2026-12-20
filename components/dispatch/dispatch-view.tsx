@@ -4,12 +4,10 @@ import React, { useState, useMemo } from "react";
 import {
   Plus,
   CheckCircle2,
-  Truck,
   Search,
   X,
   ChevronDown,
   ArrowUpDown,
-  Filter,
   Table as TableIcon,
   LayoutGrid,
 } from "lucide-react";
@@ -150,20 +148,24 @@ export function DispatchView({
       {/* Page Header */}
       <div className="flex items-center justify-between gap-4">
         <div>
+          <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 block mb-1">
+            Outward Logistics
+          </span>
           <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900">
             Generator Dispatch
           </h1>
-          <p className="text-sm font-medium text-slate-500 mt-1">
-            Record dispatch details before generator leaves warehouse
+          <p className="text-sm font-normal text-slate-500 mt-1">
+            Record dispatch gate pass details before generator leaves warehouse
           </p>
         </div>
 
         {/* Full "New Dispatch" button — desktop */}
         <button
+          type="button"
           onClick={() => setIsAddModalOpen(true)}
-          className="hidden sm:inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-xs transition-colors shrink-0 cursor-pointer"
+          className="hidden sm:inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-2xs transition-colors shrink-0 cursor-pointer"
         >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
+          <Plus className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
           <span>New Dispatch</span>
         </button>
       </div>
@@ -316,38 +318,40 @@ export function DispatchView({
 
       {/* Main Content: Table View (default), Card Grid, or Empty State */}
       {dispatches.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center shadow-xs">
-          <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto text-slate-400 mb-4">
-            <Truck className="w-7 h-7" />
+        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center shadow-2xs">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+            Dispatch Register
           </div>
-          <h3 className="text-base font-semibold text-slate-800">
+          <h3 className="text-base font-semibold text-slate-900 mt-1">
             No dispatch records yet
           </h3>
           <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
             Log dispatch details when a generator is transported from the warehouse.
           </p>
           <button
+            type="button"
             onClick={() => setIsAddModalOpen(true)}
-            className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold rounded-xl transition-all shadow-xs cursor-pointer"
+            className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold rounded-lg transition-colors shadow-2xs cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4" aria-hidden="true" />
             New Dispatch
           </button>
         </div>
       ) : filteredAndSortedDispatches.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center shadow-xs">
-          <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto text-slate-400 mb-4">
-            <Filter className="w-7 h-7" />
+        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center shadow-2xs">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+            Dispatch Register
           </div>
-          <h3 className="text-base font-semibold text-slate-800">
+          <h3 className="text-base font-semibold text-slate-900 mt-1">
             No dispatches match your search
           </h3>
           <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
             Try adjusting your search keywords for order ID, customer, driver, or vehicle.
           </p>
           <button
+            type="button"
             onClick={handleResetFilters}
-            className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl transition-all cursor-pointer"
+            className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg border border-slate-200 transition-colors cursor-pointer"
           >
             Clear Filters
           </button>

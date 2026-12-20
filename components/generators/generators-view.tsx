@@ -8,6 +8,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { Generator, RentalOrder } from "@/lib/db/schema";
+import type { UserRole } from "@/lib/auth-shared";
 import { GeneratorTable } from "./generator-table";
 import { GeneratorDetailsModal } from "./generator-details-modal";
 import { EditGeneratorModal } from "./edit-generator-modal";
@@ -23,12 +24,15 @@ import {
 interface GeneratorsViewProps {
   initialGenerators: Generator[];
   orderHistoryByGeneratorId?: Record<number, RentalOrder[]>;
+  userRole?: UserRole;
 }
 
 export function GeneratorsView({
   initialGenerators,
   orderHistoryByGeneratorId = {},
+  userRole = "admin",
 }: GeneratorsViewProps) {
+  const isAdmin = userRole === "admin" || userRole === "manager";
   const [generators, setGenerators] = useState<Generator[]>(initialGenerators);
   const [prevInitialGenerators, setPrevInitialGenerators] = useState(initialGenerators);
   if (prevInitialGenerators !== initialGenerators) {
@@ -205,13 +209,15 @@ export function GeneratorsView({
           </p>
         </div>
         {/* Full "Add Generator" button — desktop only */}
-        <button
-          onClick={handleOpenAddModal}
-          className="hidden sm:inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-xs transition-colors shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>Add Generator</span>
-        </button>
+        {isAdmin && (
+          <button
+            onClick={handleOpenAddModal}
+            className="hidden sm:inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold shadow-xs transition-colors shrink-0 cursor-pointer"
+          >
+            <Plus className="w-4 h-4 stroke-[2.5]" />
+            <span>Add Generator</span>
+          </button>
+        )}
       </div>
 
       {/* MOBILE Row 1: Search + compact "+ Add" button */}
@@ -226,13 +232,15 @@ export function GeneratorsView({
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200/90 bg-white text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#083a60] focus:border-transparent transition-all shadow-2xs"
           />
         </div>
-        <button
-          onClick={handleOpenAddModal}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold transition-colors shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>Add</span>
-        </button>
+        {isAdmin && (
+          <button
+            onClick={handleOpenAddModal}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#083a60] hover:bg-[#0c4a7e] text-white text-sm font-semibold transition-colors shrink-0 cursor-pointer"
+          >
+            <Plus className="w-4 h-4 stroke-[2.5]" />
+            <span>Add</span>
+          </button>
+        )}
       </div>
 
       {/* MOBILE Row 2: Status filter */}
@@ -292,6 +300,7 @@ export function GeneratorsView({
         onOpenAddModal={handleOpenAddModal}
         onRowClick={handleRowClick}
         onViewOrderHistory={handleViewOrderHistory}
+        canManage={isAdmin}
       />
 
       {/* Details Modal with Edit Button & Order History Tab */}
@@ -303,6 +312,7 @@ export function GeneratorsView({
         onClose={() => setIsDetailsModalOpen(false)}
         onEdit={handleOpenEditFromDetails}
         onDelete={handleDeleteGenerator}
+        canManage={isAdmin}
       />
 
       {/* Edit Generator Modal */}

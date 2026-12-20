@@ -18,9 +18,14 @@ import {
   Lock,
   PanelLeftClose,
   PanelLeftOpen,
+  LogOut,
+  ShieldCheck,
+  Briefcase,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect, useSyncExternalStore, Fragment } from "react";
+import type { SessionUser } from "@/lib/auth-shared";
+import { logoutAction } from "@/app/login/actions";
 
 interface NavItem {
   label: string;
@@ -29,6 +34,7 @@ interface NavItem {
   badge?: string;
   disabled?: boolean;
   locked?: boolean;
+  adminOnly?: boolean;
   separatorAfter?: boolean;
 }
 
@@ -58,29 +64,25 @@ const navItems: NavItem[] = [
     label: "Transport",
     href: "/transport",
     icon: Truck,
-    disabled: true,
-    locked: true,
+    adminOnly: true,
   },
   {
     label: "Maintenance",
     href: "/maintenance",
     icon: Wrench,
-    disabled: true,
-    locked: true,
+    adminOnly: true,
   },
   {
     label: "Inventory",
     href: "/inventory",
     icon: Package,
-    disabled: true,
-    locked: true,
+    adminOnly: true,
   },
   {
     label: "Finance",
     href: "/finance",
     icon: IndianRupee,
-    disabled: true,
-    locked: true,
+    adminOnly: true,
   },
 ];
 
@@ -111,7 +113,12 @@ function getServerCollapsedSnapshot() {
   return true;
 }
 
-export function Sidebar() {
+interface SidebarProps {
+  user: SessionUser | null;
+  showFinance?: boolean;
+}
+
+export function Sidebar({ user, showFinance = true }: SidebarProps) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [tooltip, setTooltip] = useState<{ label: string; top: number } | null>(
@@ -141,6 +148,13 @@ export function Sidebar() {
       document.body.style.overflow = "";
     };
   }, [isOpen]);
+
+  if (!user || pathname === "/login") {
+    return null;
+  }
+
+  const isAdmin = user.role === "admin";
+  const roleLabel = isAdmin ? "Admin" : "Manager";
 
   const toggleCollapsed = () => {
     const next = !isCollapsed;
@@ -183,6 +197,96 @@ export function Sidebar() {
             : {}),
         }
       : {};
+
+  const renderUserSection = (collapsed: boolean) => (
+    <div
+      className={cn(
+        "border-t border-white/10 py-3 shrink-0 space-y-2",
+        collapsed ? "px-3" : "px-4"
+      )}
+    >
+      {collapsed ? (
+        <div
+          className="flex items-center justify-center py-1"
+          {...getTooltipHandlers(true, `${user.name} (${roleLabel})`, false)}
+        >
+          <div
+            className={cn(
+              "w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold border",
+              isAdmin
+                ? "bg-amber-400 text-slate-950 border-amber-300"
+                : "bg-white/15 text-white border-white/20"
+            )}
+          >
+            {isAdmin ? (
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Briefcase className="w-4 h-4" aria-hidden="true" />
+            )}
+            <span className="sr-only">
+              {user.name} ({roleLabel})
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-xl bg-white/10 px-3 py-2.5 flex items-center gap-3">
+          <div
+            className={cn(
+              "w-9 h-9 rounded-lg flex items-center justify-center shrink-0",
+              isAdmin
+                ? "bg-amber-400 text-slate-950"
+                : "bg-sky-400/20 text-sky-200 border border-sky-300/30"
+            )}
+          >
+            {isAdmin ? (
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Briefcase className="w-4 h-4" aria-hidden="true" />
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-white truncate">
+                {user.name}
+              </span>
+              <span
+                className={cn(
+                  "text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded",
+                  isAdmin
+                    ? "bg-amber-400/20 text-amber-300"
+                    : "bg-sky-400/20 text-sky-200"
+                )}
+              >
+                {roleLabel}
+              </span>
+            </div>
+            <div className="text-[11px] text-blue-200/75 truncate">
+              {user.email}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <form action={logoutAction}>
+        <button
+          type="submit"
+          aria-label="Sign out"
+          {...getTooltipHandlers(collapsed, "Sign out")}
+          className={cn(
+            "w-full flex items-center py-2.5 rounded-xl text-sm font-medium text-white/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400",
+            collapsed ? "justify-center px-0" : "gap-3 px-4"
+          )}
+        >
+          <LogOut className="w-5 h-5 shrink-0" aria-hidden="true" />
+          {collapsed ? (
+            <span className="sr-only">Sign out</span>
+          ) : (
+            <span>Sign out</span>
+          )}
+        </button>
+      </form>
+    </div>
+  );
 
   const renderNavContent = (collapsed: boolean) => (
     <>
@@ -231,8 +335,14 @@ export function Sidebar() {
           collapsed ? "px-3" : "px-4"
         )}
       >
-        {navItems.map((item) => {
+        {navItems
+          .filter((item) => showFinance || item.href !== "/finance")
+          .map((item) => {
           const Icon = item.icon;
+          const isRoleRestricted = Boolean(item.adminOnly && !isAdmin);
+          const isDisabled = Boolean(item.disabled || isRoleRestricted);
+          const isLocked = Boolean(item.locked || isRoleRestricted);
+
           const isActive =
             item.href === "/"
               ? pathname === "/"
@@ -240,10 +350,12 @@ export function Sidebar() {
               ? pathname.startsWith("/transport") ||
                 pathname.startsWith("/returns") ||
                 pathname.startsWith("/dispatch")
-              : !item.disabled && pathname.startsWith(item.href);
+              : !isDisabled && pathname.startsWith(item.href);
 
-          if (item.disabled) {
-            const disabledHint = item.locked
+          if (isDisabled) {
+            const disabledHint = isRoleRestricted
+              ? `${item.label} (Admin only)`
+              : isLocked
               ? `${item.label} (Locked)`
               : item.badge
               ? `${item.label} (${item.badge})`
@@ -259,7 +371,9 @@ export function Sidebar() {
                   title={
                     collapsed
                       ? undefined
-                      : item.locked
+                      : isRoleRestricted
+                      ? "Admin only"
+                      : isLocked
                       ? "Locked"
                       : item.badge || "Disabled"
                   }
@@ -274,7 +388,7 @@ export function Sidebar() {
                   ) : (
                     <>
                       <span className="transition-colors">{item.label}</span>
-                      {item.locked && (
+                      {isLocked && (
                         <Lock
                           className="w-4 h-4 ml-auto text-white/40 group-hover:text-white/25 shrink-0 transition-colors"
                           aria-hidden="true"
@@ -353,24 +467,37 @@ export function Sidebar() {
   return (
     <>
       {/* ── Mobile top bar (hidden on lg+) ── */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 z-30 flex items-center gap-3 px-4 py-3 bg-[#083a60] text-white shadow-md">
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
-          aria-label="Open menu"
-        >
-          <Menu className="w-6 h-6" aria-hidden="true" />
-        </button>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-amber-400 text-slate-950 shrink-0">
-            <Zap
-              className="w-3.5 h-3.5 fill-slate-950 stroke-slate-950"
-              aria-hidden="true"
-            />
+      <header className="lg:hidden fixed top-0 left-0 right-0 z-30 flex items-center justify-between gap-3 px-4 py-3 bg-[#083a60] text-white shadow-md">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setIsOpen(true)}
+            className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+            aria-label="Open menu"
+          >
+            <Menu className="w-6 h-6" aria-hidden="true" />
+          </button>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-amber-400 text-slate-950 shrink-0">
+              <Zap
+                className="w-3.5 h-3.5 fill-slate-950 stroke-slate-950"
+                aria-hidden="true"
+              />
+            </div>
+            <span className="font-bold text-sm tracking-tight">PTP Connect</span>
           </div>
-          <span className="font-bold text-sm tracking-tight">PTP Connect</span>
         </div>
+
+        <span
+          className={cn(
+            "text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md",
+            isAdmin
+              ? "bg-amber-400/20 text-amber-300"
+              : "bg-sky-400/20 text-sky-200"
+          )}
+        >
+          {roleLabel}
+        </span>
       </header>
 
       {/* ── Desktop sidebar (hidden below lg) ── */}
@@ -381,6 +508,7 @@ export function Sidebar() {
         )}
       >
         {renderNavContent(isCollapsed)}
+        {renderUserSection(isCollapsed)}
 
         <div
           className={cn(
@@ -441,6 +569,7 @@ export function Sidebar() {
         )}
       >
         {renderNavContent(false)}
+        {renderUserSection(false)}
       </aside>
     </>
   );
