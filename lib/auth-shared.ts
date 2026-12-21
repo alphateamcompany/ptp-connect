@@ -64,7 +64,7 @@ export function authenticateDemoUser(
 
 export function getDefaultRouteForRole(role: UserRole): string {
   void role;
-  return "/generators";
+  return "/dashboard";
 }
 
 export function canAccessPath(role: UserRole, pathname: string): boolean {
@@ -82,6 +82,7 @@ export function canAccessPath(role: UserRole, pathname: string): boolean {
   // Manager has full access to Generators, Customers, Rental Orders, and Site Monitoring.
   // Transport, Maintenance, Inventory, and Finance remain Admin-only.
   const managerAllowedPrefixes = [
+    "/dashboard",
     "/generators",
     "/customers",
     "/rentals",
